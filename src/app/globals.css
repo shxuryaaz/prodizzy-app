@@ -455,6 +455,30 @@ kbd { padding:2px 7px; background:var(--surface); border:1px solid var(--border-
   border:0; border-radius:6px; padding:8px 10px; background:var(--text);
   color:var(--white); font-size:9px; font-weight:700; cursor:pointer;
 }
+.desk-ai {
+  margin-bottom:24px; padding:18px; border-radius:var(--r); background:var(--text); color:var(--white);
+}
+.desk-ai-label { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+.desk-ai-label span {
+  color:rgba(255,255,255,.5); font-size:9px; font-weight:700;
+  text-transform:uppercase; letter-spacing:.8px;
+}
+.desk-ai-label small { color:rgba(255,255,255,.4); font-size:9px; }
+.desk-ai-summary { font-family:var(--font-head); font-size:14px; line-height:1.5; }
+.desk-ai-columns { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-top:16px; }
+.desk-ai-columns strong { display:block; margin-bottom:5px; color:rgba(255,255,255,.55); font-size:9px; text-transform:uppercase; letter-spacing:.5px; }
+.desk-ai-columns ul { padding-left:14px; color:rgba(255,255,255,.72); font-size:10px; line-height:1.55; }
+.desk-ai-columns p,.desk-ai-off { color:rgba(255,255,255,.62); font-size:10px; line-height:1.55; }
+.desk-ai-action { margin-top:14px; color:var(--white); font-size:10px; font-weight:600; text-transform:capitalize; }
+.desk-ai-feedback { display:flex; align-items:center; gap:5px; flex-wrap:wrap; margin-top:14px; }
+.desk-ai-feedback>span { margin-right:4px; color:rgba(255,255,255,.45); font-size:9px; }
+.desk-ai-feedback button {
+  border:1px solid rgba(255,255,255,.12); border-radius:var(--r-pill);
+  padding:4px 8px; background:rgba(255,255,255,.06); color:rgba(255,255,255,.65);
+  font-size:8px; text-transform:capitalize; cursor:pointer;
+}
+.desk-ai-feedback button.active { background:var(--red); border-color:var(--red); color:var(--white); }
+.desk-ai-feedback small { color:rgba(255,255,255,.45); font-size:8px; }
 .desk-context { display:grid; gap:20px; padding:24px 0; border-top:1px solid var(--border-ghost); }
 .desk-context span,.desk-notes h3,.desk-history h3 {
   display:block; margin-bottom:6px; color:var(--text-40); font-size:9px;
@@ -530,6 +554,7 @@ kbd { padding:2px 7px; background:var(--surface); border:1px solid var(--border-
   .desk-score-components { grid-template-columns:1fr 1fr; }
   .desk-override { grid-template-columns:72px 1fr; }
   .desk-override button { grid-column:1 / -1; }
+  .desk-ai-columns { grid-template-columns:1fr; }
   .desk-settings { padding:42px 18px 90px; }
 }
 @media(prefers-reduced-motion:reduce){

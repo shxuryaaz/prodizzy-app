@@ -18,7 +18,15 @@ export async function GET(
     return NextResponse.json({ error: 'Authentication required.' }, { status: 401 })
   }
 
-  const [{ data: submission }, { data: notes }, { data: events }, { data: score }] = await Promise.all([
+  const [
+    { data: submission },
+    { data: notes },
+    { data: events },
+    { data: score },
+    { data: enrichment },
+    { data: enrichmentJob },
+    { data: enrichmentFeedback },
+  ] = await Promise.all([
     supabase.from('inbound').select('*').eq('id', id).maybeSingle(),
     supabase
       .from('submission_notes')
@@ -35,6 +43,22 @@ export async function GET(
       .select('total, band, components, reasons, overridden_total, override_reason, rubric_version')
       .eq('inbound_id', id)
       .maybeSingle(),
+    supabase
+      .from('submission_enrichments')
+      .select('summary, relevance_reasons, risk_flags, suggested_action, confidence, model, prompt_version')
+      .eq('inbound_id', id)
+      .maybeSingle(),
+    supabase
+      .from('enrichment_jobs')
+      .select('status, attempts, error_code')
+      .eq('inbound_id', id)
+      .maybeSingle(),
+    supabase
+      .from('enrichment_feedback')
+      .select('rating, comment')
+      .eq('inbound_id', id)
+      .eq('user_id', user.id)
+      .maybeSingle(),
   ])
 
   if (!submission) {
@@ -46,5 +70,8 @@ export async function GET(
     notes: notes || [],
     events: events || [],
     score,
+    enrichment,
+    enrichmentJob,
+    enrichmentFeedback,
   })
 }

@@ -101,6 +101,102 @@ export type Database = {
           },
         ]
       }
+      enrichment_feedback: {
+        Row: {
+          comment: string | null
+          company_id: string
+          created_at: string
+          id: string
+          inbound_id: string
+          rating: string
+          user_id: string
+        }
+        Insert: {
+          comment?: string | null
+          company_id: string
+          created_at?: string
+          id?: string
+          inbound_id: string
+          rating: string
+          user_id: string
+        }
+        Update: {
+          comment?: string | null
+          company_id?: string
+          created_at?: string
+          id?: string
+          inbound_id?: string
+          rating?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "enrichment_feedback_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "enrichment_feedback_inbound_id_fkey"
+            columns: ["inbound_id"]
+            isOneToOne: false
+            referencedRelation: "inbound"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      enrichment_jobs: {
+        Row: {
+          attempts: number
+          company_id: string
+          created_at: string
+          error_code: string | null
+          id: string
+          inbound_id: string
+          next_attempt_at: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          attempts?: number
+          company_id: string
+          created_at?: string
+          error_code?: string | null
+          id?: string
+          inbound_id: string
+          next_attempt_at?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          company_id?: string
+          created_at?: string
+          error_code?: string | null
+          id?: string
+          inbound_id?: string
+          next_attempt_at?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "enrichment_jobs_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "enrichment_jobs_inbound_id_fkey"
+            columns: ["inbound_id"]
+            isOneToOne: true
+            referencedRelation: "inbound"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       inbound: {
         Row: {
           category: string
@@ -220,6 +316,88 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      submission_enrichments: {
+        Row: {
+          company_id: string
+          confidence: number
+          created_at: string
+          estimated_cost_usd: number | null
+          id: string
+          inbound_id: string
+          input_hash: string
+          input_tokens: number | null
+          job_id: string
+          model: string
+          output_tokens: number | null
+          prompt_version: string
+          provider: string
+          relevance_reasons: string[]
+          risk_flags: string[]
+          suggested_action: string
+          summary: string
+        }
+        Insert: {
+          company_id: string
+          confidence: number
+          created_at?: string
+          estimated_cost_usd?: number | null
+          id?: string
+          inbound_id: string
+          input_hash: string
+          input_tokens?: number | null
+          job_id: string
+          model: string
+          output_tokens?: number | null
+          prompt_version: string
+          provider: string
+          relevance_reasons?: string[]
+          risk_flags?: string[]
+          suggested_action: string
+          summary: string
+        }
+        Update: {
+          company_id?: string
+          confidence?: number
+          created_at?: string
+          estimated_cost_usd?: number | null
+          id?: string
+          inbound_id?: string
+          input_hash?: string
+          input_tokens?: number | null
+          job_id?: string
+          model?: string
+          output_tokens?: number | null
+          prompt_version?: string
+          provider?: string
+          relevance_reasons?: string[]
+          risk_flags?: string[]
+          suggested_action?: string
+          summary?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "submission_enrichments_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "submission_enrichments_inbound_id_fkey"
+            columns: ["inbound_id"]
+            isOneToOne: true
+            referencedRelation: "inbound"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "submission_enrichments_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: true
+            referencedRelation: "enrichment_jobs"
             referencedColumns: ["id"]
           },
         ]

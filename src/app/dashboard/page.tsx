@@ -59,6 +59,24 @@ interface DetailResponse {
     override_reason: string | null
     rubric_version: string
   } | null
+  enrichment: {
+    summary: string
+    relevance_reasons: string[]
+    risk_flags: string[]
+    suggested_action: string
+    confidence: number
+    model: string
+    prompt_version: string
+  } | null
+  enrichmentJob: {
+    status: string
+    attempts: number
+    error_code: string | null
+  } | null
+  enrichmentFeedback: {
+    rating: string
+    comment: string | null
+  } | null
 }
 
 interface Priority {
@@ -127,6 +145,7 @@ export default function DashboardPage() {
   const [copyLabel, setCopyLabel] = useState('Copy public link')
   const [overrideTotal, setOverrideTotal] = useState('')
   const [overrideReason, setOverrideReason] = useState('')
+  const [feedbackMessage, setFeedbackMessage] = useState('')
 
   const loadInbox = useCallback(async (cursor?: string) => {
     setLoading(true)
@@ -295,6 +314,24 @@ export default function DashboardPage() {
     setOverrideTotal('')
     setOverrideReason('')
     setMutating(false)
+  }
+
+  async function saveEnrichmentFeedback(rating: 'useful' | 'wrong' | 'unsafe') {
+    if (!selectedId) return
+    const response = await fetch(`/api/inbox/${selectedId}/enrichment/feedback`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rating }),
+    })
+    if (!response.ok) {
+      setFeedbackMessage('Feedback could not be saved.')
+      return
+    }
+    setDetail(current => current
+      ? { ...current, enrichmentFeedback: { rating, comment: null } }
+      : current
+    )
+    setFeedbackMessage('Feedback saved.')
   }
 
   function togglePriority(type: string) {
@@ -554,6 +591,54 @@ export default function DashboardPage() {
                       </div>
                     </section>
                   )}
+
+                  <section className="desk-ai">
+                    <div className="desk-ai-label">
+                      <span>AI read</span>
+                      {detail.enrichment && <small>{Math.round(detail.enrichment.confidence * 100)}% confidence</small>}
+                    </div>
+                    {detail.enrichment ? (
+                      <>
+                        <p className="desk-ai-summary">{detail.enrichment.summary}</p>
+                        <div className="desk-ai-columns">
+                          <div>
+                            <strong>Why it may matter</strong>
+                            <ul>{detail.enrichment.relevance_reasons.map(reason => <li key={reason}>{reason}</li>)}</ul>
+                          </div>
+                          <div>
+                            <strong>Risk flags</strong>
+                            {detail.enrichment.risk_flags.length
+                              ? <ul>{detail.enrichment.risk_flags.map(flag => <li key={flag}>{flag}</li>)}</ul>
+                              : <p>No risk flags returned.</p>}
+                          </div>
+                        </div>
+                        <p className="desk-ai-action">Suggested next step: {detail.enrichment.suggested_action}</p>
+                        <div className="desk-ai-feedback">
+                          <span>Was this read useful?</span>
+                          {(['useful', 'wrong', 'unsafe'] as const).map(rating => (
+                            <button
+                              key={rating}
+                              className={detail.enrichmentFeedback?.rating === rating ? 'active' : ''}
+                              onClick={() => saveEnrichmentFeedback(rating)}
+                            >
+                              {rating}
+                            </button>
+                          ))}
+                          {feedbackMessage && <small>{feedbackMessage}</small>}
+                        </div>
+                      </>
+                    ) : (
+                      <p className="desk-ai-off">
+                        {detail.enrichmentJob?.status === 'skipped'
+                          ? 'AI enrichment is not configured. The deterministic score remains active.'
+                          : detail.enrichmentJob?.status === 'failed'
+                            ? 'AI enrichment failed. The deterministic score remains active.'
+                            : detail.enrichmentJob
+                              ? 'AI enrichment is queued.'
+                              : 'AI enrichment has not been requested for this submission.'}
+                      </p>
+                    )}
+                  </section>
 
                   <section className="desk-context">
                     <div>

@@ -98,7 +98,7 @@ Done when:
 
 TITAN-005: AI enrichment pipeline
 Owner: [Backend]
-Status: Todo
+Status: Done
 Branch: titan/005-ai-enrichment
 Depends on: TITAN-004
 Work:
@@ -182,3 +182,8 @@ ACTIVITY
 [QA] The first backfill command died because the script used top-level await under CommonJS output. Backend wrapped it in a real entry point; the copy-paste command runs now.
 [QA] Submitted a matching investor record and got 201 with a 91 high score. Saved a founder override through the authenticated API and read it back from detail. All 11 tests pass.
 [Reviewer] Approved TITAN-004. The model can enrich this score later, but it does not get to rewrite the evidence.
+[Backend] Starting TITAN-005. Building the queue, provider boundary, schema checks, and honest no-key fallback. No mystery JSON gets near the inbox.
+[Backend] Added queued jobs, three-attempt retry state, an OpenAI-compatible adapter, strict output validation, prompt/model/input hashes, token and cost metadata, feedback, and a protected worker.
+[QA] With no AI key, intake returned 201 and stored a skipped job with ai_not_configured. The worker rejected an unauthenticated call and returned 200 with the cron secret.
+[QA] Pointed the adapter at a local fake provider. A queued job completed with validated output, mock-model provenance, and 0.88 confidence. All 15 tests pass.
+[Reviewer] Approved TITAN-005. The UI says AI is off when it is off. That clears the plan's fake-integration warning.

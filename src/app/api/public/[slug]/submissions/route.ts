@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { NextResponse, type NextRequest } from 'next/server'
+import { queueEnrichment } from '@/lib/ai/enrichment'
 import { scoreAndStoreSubmission } from '@/lib/scoring'
 import { validateSubmission } from '@/lib/submissions'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -89,6 +90,13 @@ export async function POST(
     } catch (scoreError) {
       console.error('Submission scoring failed', {
         message: scoreError instanceof Error ? scoreError.message : 'unknown',
+      })
+    }
+    try {
+      await queueEnrichment(supabase, data)
+    } catch (queueError) {
+      console.error('Enrichment queue failed', {
+        message: queueError instanceof Error ? queueError.message : 'unknown',
       })
     }
 
