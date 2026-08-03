@@ -214,3 +214,10 @@ ACTIVITY
 [Frontend] Replaced those controls with real buttons and links, removed inactive inputs from the tab order, and connected the public form labels.
 [QA] Re-ran the full browser journey: sign-in, onboarding, public intake, 91-point ranked review, editable draft approval, and account deletion. Pass.
 [Reviewer] Final acceptance pass. The build matches the approved private-beta goal; AI is visibly off without credentials and email sending is absent by design.
+[Shipper] Pushed titan/prodizzy-mvp and opened https://github.com/shxuryaaz/prodizzy-app/pull/1. The PR is open and unmerged for user review.
+[Planner] Shipped the secure inbox, audit trail, priority settings, deterministic ranking, optional AI pipeline, draft approval, account deletion, legal pages, CI, and run guide. Cut provider email sending, live AI calls, production SMTP, and the Turnstile widget because verified credentials were not supplied.
+
+LESSONS
+- The first Supabase server key format failed at runtime. QA caught the false 500 before the public route shipped.
+- Browser acceptance caught non-semantic controls that unit checks missed.
+- Linear quota blocked the prescribed board workflow, so the full execution record moved here without changing code or QA gates.
