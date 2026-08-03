@@ -26,6 +26,11 @@ interface InboxItem {
   read_at: string | null
   created_at: string
   note_count: number
+  score_total: number | null
+  score_band: string | null
+  score_reasons: string[] | null
+  score_components: Record<string, number> | null
+  overridden_total: number | null
 }
 
 interface SubmissionNote {
@@ -45,6 +50,15 @@ interface DetailResponse {
   submission: InboxItem
   notes: SubmissionNote[]
   events: SubmissionEvent[]
+  score: {
+    total: number
+    band: string
+    components: Record<string, number>
+    reasons: string[]
+    overridden_total: number | null
+    override_reason: string | null
+    rubric_version: string
+  } | null
 }
 
 interface Priority {
@@ -111,6 +125,8 @@ export default function DashboardPage() {
   const [savingPriorities, setSavingPriorities] = useState(false)
   const [priorityMessage, setPriorityMessage] = useState('')
   const [copyLabel, setCopyLabel] = useState('Copy public link')
+  const [overrideTotal, setOverrideTotal] = useState('')
+  const [overrideReason, setOverrideReason] = useState('')
 
   const loadInbox = useCallback(async (cursor?: string) => {
     setLoading(true)
@@ -245,6 +261,39 @@ export default function DashboardPage() {
       item.id === selectedId ? { ...item, note_count: item.note_count + 1 } : item
     ))
     setNote('')
+    setMutating(false)
+  }
+
+  async function saveScoreOverride() {
+    if (!selectedId) return
+    const total = Number(overrideTotal)
+    if (!Number.isFinite(total) || total < 0 || total > 100 || overrideReason.trim().length < 3) {
+      setError('Enter a score from 0 to 100 and explain the override.')
+      return
+    }
+    setMutating(true)
+    const response = await fetch(`/api/inbox/${selectedId}/score`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ total, reason: overrideReason }),
+    })
+    if (!response.ok) {
+      setError('The score override could not be saved.')
+      setMutating(false)
+      return
+    }
+    const result = await response.json() as {
+      score: { overridden_total: number; override_reason: string }
+    }
+    setDetail(current => current?.score
+      ? { ...current, score: { ...current.score, ...result.score } }
+      : current
+    )
+    setItems(current => current.map(item =>
+      item.id === selectedId ? { ...item, overridden_total: result.score.overridden_total } : item
+    ))
+    setOverrideTotal('')
+    setOverrideReason('')
     setMutating(false)
   }
 
@@ -404,7 +453,8 @@ export default function DashboardPage() {
                       <small>{item.why}</small>
                     </span>
                     <span className="desk-queue-meta">
-                      <em>{item.category}</em>
+                      <em>{item.overridden_total ?? item.score_total ?? '—'}</em>
+                      <small>{item.category}</small>
                       <small>{formatWhen(item.created_at)}</small>
                       {item.note_count > 0 && <small>{item.note_count} note{item.note_count === 1 ? '' : 's'}</small>}
                     </span>
@@ -450,6 +500,60 @@ export default function DashboardPage() {
                       <button onClick={() => changeStatus('new')} disabled={mutating}>Return to inbox</button>
                     )}
                   </div>
+
+                  {detail.score && (
+                    <section className="desk-score">
+                      <div className="desk-score-head">
+                        <div>
+                          <span>Priority score</span>
+                          <strong>{detail.score.overridden_total ?? detail.score.total}</strong>
+                          <small>
+                            / 100 · {(detail.score.overridden_total ?? detail.score.total) >= 70
+                              ? 'high'
+                              : (detail.score.overridden_total ?? detail.score.total) >= 40
+                                ? 'medium'
+                                : 'low'}
+                          </small>
+                        </div>
+                        <small>{detail.score.rubric_version}</small>
+                      </div>
+                      <div className="desk-score-components">
+                        {Object.entries(detail.score.components).map(([label, value]) => (
+                          <div key={label}>
+                            <span>{label.replace(/([A-Z])/g, ' $1')}</span>
+                            <strong>{value}</strong>
+                          </div>
+                        ))}
+                      </div>
+                      <ul>
+                        {detail.score.reasons.map(reason => <li key={reason}>{reason}</li>)}
+                      </ul>
+                      {detail.score.override_reason && (
+                        <p className="desk-override-note">
+                          Founder override: {detail.score.override_reason}
+                        </p>
+                      )}
+                      <div className="desk-override">
+                        <input
+                          type="number"
+                          min="0"
+                          max="100"
+                          value={overrideTotal}
+                          onChange={event => setOverrideTotal(event.target.value)}
+                          placeholder="New score"
+                          aria-label="Override score"
+                        />
+                        <input
+                          value={overrideReason}
+                          onChange={event => setOverrideReason(event.target.value)}
+                          placeholder="Why is the rubric wrong?"
+                          maxLength={500}
+                          aria-label="Override reason"
+                        />
+                        <button onClick={saveScoreOverride} disabled={mutating}>Save override</button>
+                      </div>
+                    </section>
+                  )}
 
                   <section className="desk-context">
                     <div>

@@ -34,6 +34,7 @@ export async function GET(request: NextRequest) {
 
   const { data, error } = await supabase.rpc('list_inbound', {
     page_size: limit + 1,
+    cursor_score: cursor?.score ?? undefined,
     cursor_created_at: cursor?.createdAt,
     cursor_id: cursor?.id,
     search_text: params.get('search')?.slice(0, 100) || undefined,
@@ -49,7 +50,11 @@ export async function GET(request: NextRequest) {
   const items = data.slice(0, limit)
   const last = items.at(-1)
   const nextCursor = hasMore && last
-    ? encodeInboxCursor({ createdAt: last.created_at, id: last.id })
+    ? encodeInboxCursor({
+        createdAt: last.created_at,
+        id: last.id,
+        score: last.overridden_total ?? last.score_total,
+      })
     : null
 
   const { data: unreadCount } = await supabase.rpc('inbox_unread_count')

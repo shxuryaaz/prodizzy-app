@@ -189,6 +189,41 @@ export type Database = {
           },
         ]
       }
+      priority_versions: {
+        Row: {
+          company_id: string
+          created_at: string
+          id: string
+          snapshot: Json
+          snapshot_hash: string
+          version: number
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          id?: string
+          snapshot: Json
+          snapshot_hash: string
+          version: number
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          id?: string
+          snapshot?: Json
+          snapshot_hash?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "priority_versions_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       submission_events: {
         Row: {
           actor_id: string | null
@@ -308,6 +343,79 @@ export type Database = {
           },
         ]
       }
+      submission_scores: {
+        Row: {
+          band: string
+          company_id: string
+          components: Json
+          id: string
+          inbound_id: string
+          overridden_at: string | null
+          overridden_by: string | null
+          overridden_total: number | null
+          override_reason: string | null
+          priority_version_id: string
+          reasons: string[]
+          rubric_version: string
+          scored_at: string
+          total: number
+        }
+        Insert: {
+          band: string
+          company_id: string
+          components: Json
+          id?: string
+          inbound_id: string
+          overridden_at?: string | null
+          overridden_by?: string | null
+          overridden_total?: number | null
+          override_reason?: string | null
+          priority_version_id: string
+          reasons?: string[]
+          rubric_version: string
+          scored_at?: string
+          total: number
+        }
+        Update: {
+          band?: string
+          company_id?: string
+          components?: Json
+          id?: string
+          inbound_id?: string
+          overridden_at?: string | null
+          overridden_by?: string | null
+          overridden_total?: number | null
+          override_reason?: string | null
+          priority_version_id?: string
+          reasons?: string[]
+          rubric_version?: string
+          scored_at?: string
+          total?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "submission_scores_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "submission_scores_inbound_id_fkey"
+            columns: ["inbound_id"]
+            isOneToOne: true
+            referencedRelation: "inbound"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "submission_scores_priority_version_id_fkey"
+            columns: ["priority_version_id"]
+            isOneToOne: false
+            referencedRelation: "priority_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -338,6 +446,27 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      get_or_create_priority_version: {
+        Args: {
+          priority_snapshot: Json
+          priority_snapshot_hash: string
+          target_company_id: string
+        }
+        Returns: {
+          company_id: string
+          created_at: string
+          id: string
+          snapshot: Json
+          snapshot_hash: string
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "priority_versions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       inbox_unread_count: { Args: never; Returns: number }
       is_company_member: {
         Args: { target_company_id: string }
@@ -347,6 +476,7 @@ export type Database = {
         Args: {
           cursor_created_at?: string
           cursor_id?: string
+          cursor_score?: number
           filter_category?: string
           filter_status?: string
           page_size?: number
@@ -361,12 +491,42 @@ export type Database = {
           linkedin: string
           name: string
           note_count: number
+          overridden_total: number
           read_at: string
           relevant: string
+          score_band: string
+          score_components: Json
+          score_reasons: string[]
+          score_total: number
           status: string
           website: string
           why: string
         }[]
+      }
+      override_submission_score: {
+        Args: { new_total: number; reason: string; submission_id: string }
+        Returns: {
+          band: string
+          company_id: string
+          components: Json
+          id: string
+          inbound_id: string
+          overridden_at: string | null
+          overridden_by: string | null
+          overridden_total: number | null
+          override_reason: string | null
+          priority_version_id: string
+          reasons: string[]
+          rubric_version: string
+          scored_at: string
+          total: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "submission_scores"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       replace_priorities: {
         Args: {

@@ -84,7 +84,7 @@ Done when:
 
 TITAN-004: Explainable scoring engine
 Owner: [Backend]
-Status: Todo
+Status: Done
 Branch: titan/004-scoring
 Depends on: TITAN-002 and TITAN-003 data contracts
 Linear reference: AGI-259
@@ -177,3 +177,8 @@ ACTIVITY
 [Frontend] Login now accepts the implicit session hash as well as the PKCE callback. The test account reached the dashboard and kept its server session.
 [QA] Clicked through review, saved a note, changed priority settings, checked desktop and mobile layouts, then ran the full check suite. Fine. The review desk works.
 [Reviewer] Approved TITAN-003. The UI is specific to triage, not another card dashboard. Keep the split view when scoring arrives.
+[Backend] Starting TITAN-004. Adding a deterministic rubric and immutable score evidence before any model gets a vote.
+[Backend] Added immutable priority snapshots, four-component deterministic scores, rank bands, evidence, stable score pagination, backfill, and founder overrides.
+[QA] The first backfill command died because the script used top-level await under CommonJS output. Backend wrapped it in a real entry point; the copy-paste command runs now.
+[QA] Submitted a matching investor record and got 201 with a 91 high score. Saved a founder override through the authenticated API and read it back from detail. All 11 tests pass.
+[Reviewer] Approved TITAN-004. The model can enrich this score later, but it does not get to rewrite the evidence.

@@ -18,7 +18,7 @@ export async function GET(
     return NextResponse.json({ error: 'Authentication required.' }, { status: 401 })
   }
 
-  const [{ data: submission }, { data: notes }, { data: events }] = await Promise.all([
+  const [{ data: submission }, { data: notes }, { data: events }, { data: score }] = await Promise.all([
     supabase.from('inbound').select('*').eq('id', id).maybeSingle(),
     supabase
       .from('submission_notes')
@@ -30,6 +30,11 @@ export async function GET(
       .select('id, actor_id, event_type, metadata, created_at')
       .eq('inbound_id', id)
       .order('created_at', { ascending: false }),
+    supabase
+      .from('submission_scores')
+      .select('total, band, components, reasons, overridden_total, override_reason, rubric_version')
+      .eq('inbound_id', id)
+      .maybeSingle(),
   ])
 
   if (!submission) {
@@ -40,5 +45,6 @@ export async function GET(
     submission,
     notes: notes || [],
     events: events || [],
+    score,
   })
 }

@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { NextResponse, type NextRequest } from 'next/server'
+import { scoreAndStoreSubmission } from '@/lib/scoring'
 import { validateSubmission } from '@/lib/submissions'
 import { createAdminClient } from '@/lib/supabase/admin'
 
@@ -81,6 +82,14 @@ export async function POST(
     if (error || !data) {
       console.error('Submission RPC failed', { code: error?.code })
       return NextResponse.json({ error: 'Could not save the submission.' }, { status: 500 })
+    }
+
+    try {
+      await scoreAndStoreSubmission(supabase, data)
+    } catch (scoreError) {
+      console.error('Submission scoring failed', {
+        message: scoreError instanceof Error ? scoreError.message : 'unknown',
+      })
     }
 
     return NextResponse.json({ id: data }, { status: 201 })

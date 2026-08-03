@@ -4,6 +4,7 @@ export const INBOUND_CATEGORIES = ['Investor', 'Candidate', 'Partner', 'Creator'
 export interface InboxCursor {
   createdAt: string
   id: string
+  score: number | null
 }
 
 export function encodeInboxCursor(cursor: InboxCursor) {
@@ -19,8 +20,9 @@ export function decodeInboxCursor(value: string | null): InboxCursor | null {
       || Number.isNaN(Date.parse(parsed.createdAt))
       || typeof parsed.id !== 'string'
       || !/^[0-9a-f-]{36}$/i.test(parsed.id)
+      || (parsed.score !== null && typeof parsed.score !== 'number')
     ) return null
-    return { createdAt: parsed.createdAt, id: parsed.id }
+    return { createdAt: parsed.createdAt, id: parsed.id, score: parsed.score ?? null }
   } catch {
     return null
   }
