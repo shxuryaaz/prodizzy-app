@@ -33,13 +33,11 @@ export default async function PublicPage({ params }: { params: Promise<{ slug: s
     <div style={{ background: 'var(--bg)', minHeight: '100vh' }}>
       {/* Nav */}
       <div className="pub-nav">
-        <Link href="/">
-          <button className="pub-nav-back">
-            <svg width="14" height="10" viewBox="0 0 14 10" fill="none">
-              <path d="M13 5H1M5 1L1 5l4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            Back
-          </button>
+        <Link href="/" className="pub-nav-back">
+          <svg width="14" height="10" viewBox="0 0 14 10" fill="none">
+            <path d="M13 5H1M5 1L1 5l4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          Back
         </Link>
         <span className="pub-powered">Powered by <strong>Prodizzy</strong></span>
       </div>
@@ -89,13 +87,11 @@ export default async function PublicPage({ params }: { params: Promise<{ slug: s
               <span key={c} className="pub-cat-tag">{c}</span>
             ))}
           </div>
-          <Link href={`/${slug}/submit`}>
-            <button className="pub-cta-btn">
-              Continue
-              <svg width="13" height="10" viewBox="0 0 13 10" fill="none">
-                <path d="M1.5 5h10M7 1l4 4-4 4" stroke="white" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </button>
+          <Link href={`/${slug}/submit`} className="pub-cta-btn">
+            Continue
+            <svg width="13" height="10" viewBox="0 0 13 10" fill="none">
+              <path d="M1.5 5h10M7 1l4 4-4 4" stroke="white" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
           </Link>
         </div>
       </div>

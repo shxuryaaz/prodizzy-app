@@ -187,7 +187,7 @@ kbd { padding:2px 7px; background:var(--surface); border:1px solid var(--border-
 .conn-btn:hover { border-color:var(--border-soft); background:var(--bg); }
 .conn-btn.done { background:var(--green-bg); border-color:rgba(22,163,74,.2); color:var(--green); cursor:default; }
 .badge-soon { padding:4px 12px; background:var(--bg); border-radius:var(--r-pill); font-size:11px; font-weight:600; color:var(--text-40); flex-shrink:0; }
-.tf-skip { font-size:13px; color:var(--text-40); cursor:pointer; transition:color .14s; }
+.tf-skip { padding:0; border:0; background:transparent; font-size:13px; color:var(--text-40); cursor:pointer; transition:color .14s; }
 .tf-skip:hover { color:var(--text-60); }
 .ob-success-icon { font-size:40px; margin-bottom:24px; }
 .url-row { display:flex; align-items:center; gap:10px; padding:14px 18px; background:var(--white); border:1px solid var(--border-ghost); border-radius:var(--r); margin:28px 0 16px; }
@@ -755,6 +755,11 @@ kbd { padding:2px 7px; background:var(--surface); border:1px solid var(--border-
 
 /* ── KEYFRAMES ───────────────────────────────── */
 @keyframes spin { to { transform:rotate(360deg) } }
+
+:where(a,button,input,select,textarea):focus-visible {
+  outline:3px solid rgba(232,56,42,.22);
+  outline-offset:2px;
+}
 
 /* ── RESPONSIVE ──────────────────────────────── */
 @media(max-width:640px){

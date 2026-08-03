@@ -82,26 +82,26 @@ export default function SubmitPage() {
           <p className="ib-hint">A few details so we can put your submission in context.</p>
           <div className="ib-fields">
             <div>
-              <label className="ib-field-label">Your name</label>
-              <input className="ib-input" type="text" placeholder="Alex Johnson"
+              <label className="ib-field-label" htmlFor="ib-name">Your name</label>
+              <input id="ib-name" className="ib-input" type="text" placeholder="Alex Johnson"
                 autoComplete="name" value={ibName} onChange={e => setIbName(e.target.value)} />
             </div>
             <div>
-              <label className="ib-field-label">Company</label>
-              <input className="ib-input" type="text" placeholder="Acme Ventures"
+              <label className="ib-field-label" htmlFor="ib-company">Company</label>
+              <input id="ib-company" className="ib-input" type="text" placeholder="Acme Ventures"
                 autoComplete="organization" value={ibCo} onChange={e => setIbCo(e.target.value)} />
             </div>
             <div>
-              <label className="ib-field-label">LinkedIn URL</label>
-              <input className="ib-input" type="url" placeholder="linkedin.com/in/alexjohnson"
+              <label className="ib-field-label" htmlFor="ib-linkedin">LinkedIn URL</label>
+              <input id="ib-linkedin" className="ib-input" type="url" placeholder="linkedin.com/in/alexjohnson"
                 value={ibLi} onChange={e => setIbLi(e.target.value)} />
             </div>
             <div>
-              <label className="ib-field-label">
+              <label className="ib-field-label" htmlFor="ib-website">
                 Website{' '}
                 <span style={{ fontSize: 10, color: 'var(--text-25)', fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>optional</span>
               </label>
-              <input className="ib-input" type="url" placeholder="acme.vc"
+              <input id="ib-website" className="ib-input" type="url" placeholder="acme.vc"
                 value={ibWeb} onChange={e => setIbWeb(e.target.value)} />
             </div>
           </div>
@@ -120,11 +120,11 @@ export default function SubmitPage() {
           <p className="ib-hint">This helps Prodizzy route your submission to the right priority.</p>
           <div className="cat-grid">
             {CATS.map(c => (
-              <div key={c}
+              <button type="button" key={c}
                 className={`cat-pill${category === c ? ' sel' : ''}`}
                 onClick={() => { setCategory(c); setTimeout(() => goStep(3), 220) }}>
                 {c}
-              </div>
+              </button>
             ))}
           </div>
           <button className="ib-btn" onClick={() => goStep(3)} disabled={!category}>
@@ -141,14 +141,14 @@ export default function SubmitPage() {
           <p className="ib-hint">Be direct. What do you want and why are you the right person for it?</p>
           <div className="ib-fields">
             <div>
-              <label className="ib-field-label">Why are you reaching out?</label>
-              <textarea className="ib-textarea"
+              <label className="ib-field-label" htmlFor="ib-why">Why are you reaching out?</label>
+              <textarea id="ib-why" className="ib-textarea"
                 placeholder="Be specific — what do you want from this conversation?"
                 value={why} onChange={e => setWhy(e.target.value)} />
             </div>
             <div>
-              <label className="ib-field-label">Why are you relevant?</label>
-              <textarea className="ib-textarea"
+              <label className="ib-field-label" htmlFor="ib-relevant">Why are you relevant?</label>
+              <textarea id="ib-relevant" className="ib-textarea"
                 placeholder="What makes you the right person? Credentials, connections, track record."
                 value={relevant} onChange={e => setRelevant(e.target.value)} />
             </div>

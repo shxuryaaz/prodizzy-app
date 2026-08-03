@@ -142,6 +142,20 @@ Done when:
 - Every README command passes on a clean install.
 - [QA] confirms the quickstart works.
 
+TITAN-008: Final acceptance accessibility fixes
+Owner: [Frontend]
+Status: Done
+Branch: titan/008-acceptance-fixes
+Depends on: TITAN-001 through TITAN-007
+Work:
+- Replace non-semantic onboarding and submission choices with buttons.
+- Remove nested links and buttons from the public page.
+- Keep inactive priority detail inputs out of the tab order.
+- Connect public submission labels to their fields.
+Done when:
+- Browser accessibility snapshots expose one control per action.
+- A keyboard can complete onboarding and the public submission flow.
+
 BUILD RULES
 - Work in dependency order.
 - One branch per local ticket.
@@ -196,3 +210,7 @@ ACTIVITY
 [Docs] README now has the app sentence, exact Vercel-backed quickstart, expected screen, requirements, three fixes, and the short file map. No badge collection was harmed.
 [QA] Ran npm ci, linked Vercel, pulled development env, and started the app from the README. Then check and e2e:smoke passed on that clean install.
 [Reviewer] Approved TITAN-007. The quickstart assumes Vercel project access and says so before the troubleshooting section has to explain it again.
+[QA] Final browser acceptance found clickable divs in onboarding and nested link-button pairs on the public page. The flow worked with a mouse but failed the keyboard bar.
+[Frontend] Replaced those controls with real buttons and links, removed inactive inputs from the tab order, and connected the public form labels.
+[QA] Re-ran the full browser journey: sign-in, onboarding, public intake, 91-point ranked review, editable draft approval, and account deletion. Pass.
+[Reviewer] Final acceptance pass. The build matches the approved private-beta goal; AI is visibly off without credentials and email sending is absent by design.

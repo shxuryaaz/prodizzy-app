@@ -176,11 +176,11 @@ export default function OnboardingPage() {
             <h2 className="grad-head tf-q">What stage is<br />your company?</h2>
             <div className="pill-options">
               {STAGES.map((s, i) => (
-                <div key={s}
+                <button type="button" key={s}
                   className={`pill-opt${stage === s ? ' sel' : ''}`}
                   onClick={() => { setStage(s); setTimeout(() => goSlide(4), 320) }}>
                   <span className="pill-opt-letter">{String.fromCharCode(65 + i)}</span>{s}
-                </div>
+                </button>
               ))}
             </div>
             <div className="tf-actions" style={{ marginTop: 32 }}>
@@ -200,20 +200,21 @@ export default function OnboardingPage() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 4 }}>
               {PRI_OPTS.map(o => (
                 <div key={o.id}>
-                  <div className={`pill-opt${priorities.has(o.id) ? ' sel' : ''}`}
+                  <button type="button" className={`pill-opt${priorities.has(o.id) ? ' sel' : ''}`}
                     onClick={() => togglePri(o.id)}>
                     <span style={{ fontSize: 18, lineHeight: 1 }}>{o.e}</span>
                     <span style={{ flex: 1 }}>{o.t}</span>
                     <span style={{ fontSize: 12, color: 'var(--text-40)', fontWeight: 400 }}>{o.d}</span>
-                  </div>
-                  <div className={`pri-detail${priorities.has(o.id) ? ' open' : ''}`}>
-                    <div style={{ padding: '0 4px' }}>
-                      <input className="pri-detail-input" type="text" placeholder="Any specifics?"
-                        onClick={e => e.stopPropagation()}
-                        value={priDetails[o.id] || ''}
-                        onChange={e => setPriDetails(d => ({ ...d, [o.id]: e.target.value }))} />
+                  </button>
+                  {priorities.has(o.id) && (
+                    <div className="pri-detail open">
+                      <div style={{ padding: '0 4px' }}>
+                        <input className="pri-detail-input" type="text" placeholder="Any specifics?"
+                          value={priDetails[o.id] || ''}
+                          onChange={e => setPriDetails(d => ({ ...d, [o.id]: e.target.value }))} />
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </div>
               ))}
             </div>
@@ -263,7 +264,7 @@ export default function OnboardingPage() {
             </div>
             <div className="tf-actions">
               <button className="btn-red" onClick={() => goSlide(6)}>Continue <OkArrow /></button>
-              <span className="tf-skip" onClick={() => goSlide(6)}>Skip for now</span>
+              <button type="button" className="tf-skip" onClick={() => goSlide(6)}>Skip for now</button>
             </div>
           </div>
         </div>
