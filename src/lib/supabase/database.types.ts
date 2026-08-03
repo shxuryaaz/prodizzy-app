@@ -320,6 +320,66 @@ export type Database = {
           },
         ]
       }
+      reply_drafts: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          body: string
+          company_id: string
+          created_at: string
+          created_by: string
+          id: string
+          inbound_id: string
+          source: string
+          status: string
+          subject: string
+          updated_at: string
+        }
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          body: string
+          company_id: string
+          created_at?: string
+          created_by: string
+          id?: string
+          inbound_id: string
+          source?: string
+          status?: string
+          subject: string
+          updated_at?: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          body?: string
+          company_id?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          inbound_id?: string
+          source?: string
+          status?: string
+          subject?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reply_drafts_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reply_drafts_inbound_id_fkey"
+            columns: ["inbound_id"]
+            isOneToOne: true
+            referencedRelation: "inbound"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       submission_enrichments: {
         Row: {
           company_id: string

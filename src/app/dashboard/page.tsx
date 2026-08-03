@@ -77,6 +77,15 @@ interface DetailResponse {
     rating: string
     comment: string | null
   } | null
+  draft: {
+    id: string
+    subject: string
+    body: string
+    status: string
+    source: string
+    approved_at: string | null
+    updated_at: string
+  } | null
 }
 
 interface Priority {
@@ -146,6 +155,9 @@ export default function DashboardPage() {
   const [overrideTotal, setOverrideTotal] = useState('')
   const [overrideReason, setOverrideReason] = useState('')
   const [feedbackMessage, setFeedbackMessage] = useState('')
+  const [draftSubject, setDraftSubject] = useState('')
+  const [draftBody, setDraftBody] = useState('')
+  const [draftMessage, setDraftMessage] = useState('')
 
   const loadInbox = useCallback(async (cursor?: string) => {
     setLoading(true)
@@ -226,7 +238,12 @@ export default function DashboardPage() {
         if (!response.ok) throw new Error()
         return response.json() as Promise<DetailResponse>
       })
-      .then(setDetail)
+      .then(result => {
+        setDetail(result)
+        setDraftSubject(result.draft?.subject || '')
+        setDraftBody(result.draft?.body || '')
+        setDraftMessage('')
+      })
       .catch(() => setError('The submission detail could not be loaded.'))
   }, [selectedId])
 
@@ -334,6 +351,57 @@ export default function DashboardPage() {
     setFeedbackMessage('Feedback saved.')
   }
 
+  async function createDraft() {
+    if (!selectedId) return
+    setMutating(true)
+    setDraftMessage('')
+    const response = await fetch(`/api/inbox/${selectedId}/draft`, { method: 'POST' })
+    const result = await response.json().catch(() => null) as {
+      error?: string
+      draft?: NonNullable<DetailResponse['draft']>
+    } | null
+    if (!response.ok || !result?.draft) {
+      setDraftMessage(result?.error || 'Draft could not be created.')
+      setMutating(false)
+      return
+    }
+    setDetail(current => current ? { ...current, draft: result.draft || null } : current)
+    setDraftSubject(result.draft.subject)
+    setDraftBody(result.draft.body)
+    setDraftMessage('Draft created. Nothing has been sent.')
+    setMutating(false)
+  }
+
+  async function saveDraft(action: 'save' | 'approve') {
+    if (!selectedId || !detail?.draft) return
+    setMutating(true)
+    setDraftMessage('')
+    const response = await fetch(`/api/inbox/${selectedId}/draft`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ subject: draftSubject, body: draftBody, action }),
+    })
+    const result = await response.json().catch(() => null) as {
+      error?: string
+      draft?: NonNullable<DetailResponse['draft']>
+    } | null
+    if (!response.ok || !result?.draft) {
+      setDraftMessage(result?.error || 'Draft could not be saved.')
+      setMutating(false)
+      return
+    }
+    setDetail(current => current ? { ...current, draft: result.draft || null } : current)
+    setDraftMessage(action === 'approve'
+      ? 'Draft approved. It has not been sent.'
+      : 'Draft saved. It has not been sent.')
+    setMutating(false)
+  }
+
+  function copyDraft() {
+    navigator.clipboard.writeText(`Subject: ${draftSubject}\n\n${draftBody}`)
+    setDraftMessage('Draft copied. It has not been sent.')
+  }
+
   function togglePriority(type: string) {
     setPriorities(current => current.some(priority => priority.type === type)
       ? current.filter(priority => priority.type !== type)
@@ -364,12 +432,6 @@ export default function DashboardPage() {
     setPriorities(result.priorities)
     setPriorityMessage('Priorities saved.')
     setSavingPriorities(false)
-  }
-
-  async function signOut() {
-    await createClient().auth.signOut()
-    router.replace('/login')
-    router.refresh()
   }
 
   function copyPublicLink() {
@@ -419,7 +481,7 @@ export default function DashboardPage() {
         </div>
         <div className="desk-nav-actions">
           {company && <Link className="desk-public-link" href={`/${company.slug}`}>View public page</Link>}
-          <button className="nav-avatar" onClick={signOut} title="Sign out">{initials}</button>
+          <Link className="nav-avatar" href="/account" title="Account">{initials}</Link>
         </div>
       </nav>
 
@@ -638,6 +700,47 @@ export default function DashboardPage() {
                               : 'AI enrichment has not been requested for this submission.'}
                       </p>
                     )}
+                  </section>
+
+                  <section className="desk-draft">
+                    <div className="desk-draft-head">
+                      <div>
+                        <span>Reply draft</span>
+                        <h3>{detail.draft ? 'Edit before you use it' : 'Prepare a response'}</h3>
+                      </div>
+                      {detail.draft && <em>{detail.draft.status}</em>}
+                    </div>
+                    {!detail.draft ? (
+                      <>
+                        <p>Prodizzy can prepare a starting point. Creating a draft never sends email.</p>
+                        <button onClick={createDraft} disabled={mutating}>Create draft</button>
+                      </>
+                    ) : (
+                      <>
+                        <label>
+                          Subject
+                          <input
+                            value={draftSubject}
+                            onChange={event => setDraftSubject(event.target.value)}
+                            maxLength={200}
+                          />
+                        </label>
+                        <label>
+                          Message
+                          <textarea
+                            value={draftBody}
+                            onChange={event => setDraftBody(event.target.value)}
+                            maxLength={5000}
+                          />
+                        </label>
+                        <div className="desk-draft-actions">
+                          <button onClick={() => saveDraft('save')} disabled={mutating}>Save draft</button>
+                          <button onClick={() => saveDraft('approve')} disabled={mutating}>Approve draft</button>
+                          <button className="secondary" onClick={copyDraft}>Copy</button>
+                        </div>
+                      </>
+                    )}
+                    {draftMessage && <p className="desk-draft-message" role="status">{draftMessage}</p>}
                   </section>
 
                   <section className="desk-context">

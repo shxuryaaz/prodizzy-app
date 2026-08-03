@@ -112,7 +112,7 @@ Done when:
 
 TITAN-006: Reply drafting and beta readiness
 Owner: [Backend], with [Frontend] support
-Status: Todo
+Status: Done
 Branch: titan/006-drafting-beta
 Depends on: TITAN-003 through TITAN-005
 Linear reference: AGI-260
@@ -187,3 +187,8 @@ ACTIVITY
 [QA] With no AI key, intake returned 201 and stored a skipped job with ai_not_configured. The worker rejected an unauthenticated call and returned 200 with the cron secret.
 [QA] Pointed the adapter at a local fake provider. A queued job completed with validated output, mock-model provenance, and 0.88 confidence. All 15 tests pass.
 [Reviewer] Approved TITAN-005. The UI says AI is off when it is off. That clears the plan's fake-integration warning.
+[Backend] Starting TITAN-006. Building an editable draft boundary, approval audit, health checks, and account deletion. Sending remains deliberately absent.
+[Backend] Added idempotent drafts, editing, approval events, copy, safe logs, health checks, account deletion, privacy and terms pages, and a reusable end-to-end smoke script.
+[QA] Typecheck caught the database's relevance_reasons shape crossing into the camel-case draft helper. Backend mapped the boundary instead of weakening the type.
+[QA] The full smoke run passed intake, scoring, authenticated inbox, draft creation, approval audit, and account deletion. Health returned 200. All 17 unit tests pass.
+[Reviewer] Approved TITAN-006. Approval is recorded, copy works, and there is still no send button pretending credentials exist.

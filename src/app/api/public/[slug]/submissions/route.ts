@@ -1,6 +1,7 @@
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { NextResponse, type NextRequest } from 'next/server'
 import { queueEnrichment } from '@/lib/ai/enrichment'
+import { logEvent } from '@/lib/observability'
 import { scoreAndStoreSubmission } from '@/lib/scoring'
 import { validateSubmission } from '@/lib/submissions'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -28,6 +29,7 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ slug: string }> }
 ) {
+  const requestId = randomUUID()
   const { slug } = await params
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
     return NextResponse.json({ error: 'Company not found.' }, { status: 404 })
@@ -72,6 +74,7 @@ export async function POST(
     })
 
     if (error?.message.includes('rate_limit_exceeded')) {
+      logEvent('submission_rate_limited', { requestId, slug })
       return NextResponse.json(
         { error: 'Too many submissions. Try again in 10 minutes.' },
         { status: 429, headers: { 'Retry-After': '600' } }
@@ -100,6 +103,7 @@ export async function POST(
       })
     }
 
+    logEvent('submission_created', { requestId, slug, submissionId: data })
     return NextResponse.json({ id: data }, { status: 201 })
   } catch (error) {
     console.error('Submission service unavailable', {

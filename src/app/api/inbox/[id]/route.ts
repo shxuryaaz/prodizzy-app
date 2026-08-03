@@ -26,6 +26,7 @@ export async function GET(
     { data: enrichment },
     { data: enrichmentJob },
     { data: enrichmentFeedback },
+    { data: draft },
   ] = await Promise.all([
     supabase.from('inbound').select('*').eq('id', id).maybeSingle(),
     supabase
@@ -59,6 +60,11 @@ export async function GET(
       .eq('inbound_id', id)
       .eq('user_id', user.id)
       .maybeSingle(),
+    supabase
+      .from('reply_drafts')
+      .select('id, subject, body, status, source, approved_at, updated_at')
+      .eq('inbound_id', id)
+      .maybeSingle(),
   ])
 
   if (!submission) {
@@ -73,5 +79,6 @@ export async function GET(
     enrichment,
     enrichmentJob,
     enrichmentFeedback,
+    draft,
   })
 }
