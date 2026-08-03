@@ -1,90 +1,283 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
+import { useCallback, useEffect, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { getGreeting, formatDate } from '@/lib/utils'
 
-interface Company { id: string; name: string; slug: string; stage: string; website: string | null }
-interface Inbound {
+interface Company {
   id: string
   name: string
+  slug: string
+}
+
+interface InboxItem {
+  id: string
+  company_id: string
+  name: string
   company: string
+  linkedin: string
+  website: string
   category: string
   why: string
   relevant: string
   status: string
+  read_at: string | null
   created_at: string
+  note_count: number
+}
+
+interface SubmissionNote {
+  id: string
+  body: string
+  created_at: string
+}
+
+interface SubmissionEvent {
+  id: string
+  event_type: string
+  metadata: Record<string, unknown>
+  created_at: string
+}
+
+interface DetailResponse {
+  submission: InboxItem
+  notes: SubmissionNote[]
+  events: SubmissionEvent[]
+}
+
+interface Priority {
+  id: string
+  type: string
+  details: string
+}
+
+const PRIORITY_OPTIONS = [
+  { type: 'raise', label: 'Fundraising', description: 'Investors, introductions, and capital' },
+  { type: 'hire', label: 'Hiring', description: 'Candidates and recruiting help' },
+  { type: 'partner', label: 'Partnerships', description: 'Strategic and product partnerships' },
+  { type: 'distro', label: 'Distribution', description: 'Audience, press, and reach' },
+  { type: 'cust', label: 'Customers', description: 'Users, pilots, and revenue' },
+]
+
+const STATUS_OPTIONS = [
+  { value: '', label: 'Active' },
+  { value: 'new', label: 'New' },
+  { value: 'reviewing', label: 'Reviewing' },
+  { value: 'actioned', label: 'Actioned' },
+  { value: 'dismissed', label: 'Dismissed' },
+  { value: 'archived', label: 'Archived' },
+]
+
+const CATEGORY_OPTIONS = ['Investor', 'Candidate', 'Partner', 'Creator', 'Media', 'Other']
+
+function formatWhen(value: string) {
+  return new Intl.DateTimeFormat('en', {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(new Date(value))
+}
+
+function eventLabel(event: SubmissionEvent) {
+  if (event.event_type === 'created') return 'Submission received'
+  if (event.event_type === 'note_added') return 'Note added'
+  if (event.event_type === 'status_changed') {
+    return `Status changed to ${String(event.metadata.to || 'unknown')}`
+  }
+  return event.event_type.replaceAll('_', ' ')
 }
 
 export default function DashboardPage() {
   const router = useRouter()
   const [company, setCompany] = useState<Company | null>(null)
-  const [inbound, setInbound] = useState<Inbound[]>([])
-  const [loaded, setLoaded] = useState(false)
-  const [expandedCard, setExpandedCard] = useState<string | null>(null)
-  const [doneActions, setDoneActions] = useState<Record<string, string>>({})
-  const [dismissed, setDismissed] = useState<Set<string>>(new Set())
-  const [nudgeHidden, setNudgeHidden] = useState(false)
-  const [copyLabel, setCopyLabel] = useState('Copy link')
+  const [view, setView] = useState<'inbox' | 'priorities'>('inbox')
+  const [items, setItems] = useState<InboxItem[]>([])
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [detail, setDetail] = useState<DetailResponse | null>(null)
+  const [nextCursor, setNextCursor] = useState<string | null>(null)
+  const [unreadCount, setUnreadCount] = useState(0)
+  const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState('')
+  const [categoryFilter, setCategoryFilter] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [note, setNote] = useState('')
+  const [mutating, setMutating] = useState(false)
+  const [priorities, setPriorities] = useState<Priority[]>([])
+  const [priorityDetails, setPriorityDetails] = useState<Record<string, string>>({})
+  const [savingPriorities, setSavingPriorities] = useState(false)
+  const [priorityMessage, setPriorityMessage] = useState('')
+  const [copyLabel, setCopyLabel] = useState('Copy public link')
+
+  const loadInbox = useCallback(async (cursor?: string) => {
+    setLoading(true)
+    setError('')
+    const params = new URLSearchParams({ limit: '20' })
+    if (cursor) params.set('cursor', cursor)
+    if (search.trim()) params.set('search', search.trim())
+    if (statusFilter) params.set('status', statusFilter)
+    if (categoryFilter) params.set('category', categoryFilter)
+
+    const response = await fetch(`/api/inbox?${params}`)
+    if (response.status === 401) {
+      router.replace('/login')
+      return
+    }
+    if (!response.ok) {
+      setError('The inbox could not be loaded. Refresh to try again.')
+      setLoading(false)
+      return
+    }
+
+    const result = await response.json() as {
+      items: InboxItem[]
+      nextCursor: string | null
+      unreadCount: number
+    }
+    if (!cursor && result.items.length === 0) {
+      setSelectedId(null)
+      setDetail(null)
+    }
+    setItems(previous => {
+      const combined = cursor ? [...previous, ...result.items] : result.items
+      setSelectedId(current =>
+        current && combined.some(item => item.id === current) ? current : combined[0]?.id || null
+      )
+      return combined
+    })
+    setNextCursor(result.nextCursor)
+    setUnreadCount(result.unreadCount)
+    setLoading(false)
+  }, [categoryFilter, router, search, statusFilter])
 
   useEffect(() => {
-    async function load() {
+    async function loadAccount() {
       const supabase = createClient()
       const { data: companyData } = await supabase
         .from('companies')
-        .select('id, name, slug, stage, website')
+        .select('id, name, slug')
         .limit(1)
         .maybeSingle()
-
       if (!companyData) {
         router.replace('/onboarding')
         return
       }
-
       setCompany(companyData)
-      const { data: inboundData } = await supabase
-        .from('inbound')
-        .select('id, name, company, category, why, relevant, status, created_at')
-        .eq('company_id', companyData.id)
-        .not('status', 'in', '("dismissed","archived")')
-        .order('created_at', { ascending: false })
 
-      setInbound(inboundData || [])
-      setLoaded(true)
+      const response = await fetch('/api/priorities')
+      if (response.ok) {
+        const result = await response.json() as { priorities: Priority[] }
+        setPriorities(result.priorities)
+        setPriorityDetails(Object.fromEntries(
+          result.priorities.map(priority => [priority.type, priority.details])
+        ))
+      }
     }
-    load()
+    loadAccount()
   }, [router])
 
-  function toggleCard(id: string) {
-    setExpandedCard(prev => prev === id ? null : id)
-  }
+  useEffect(() => {
+    const timer = window.setTimeout(() => loadInbox(), 250)
+    return () => window.clearTimeout(timer)
+  }, [loadInbox])
 
-  async function actDone(cardId: string, action: string) {
-    const supabase = createClient()
-    const status = action === 'Review' ? 'reviewing' : 'actioned'
-    const { error } = await supabase.from('inbound').update({ status }).eq('id', cardId)
-    if (error) return
-    setDoneActions(d => ({ ...d, [cardId + '_' + action]: action }))
-    if (status === 'actioned') {
-      setTimeout(() => setDismissed(s => { const n = new Set(s); n.add(cardId); return n }), 700)
+  useEffect(() => {
+    if (!selectedId) return
+    fetch(`/api/inbox/${selectedId}`)
+      .then(async response => {
+        if (!response.ok) throw new Error()
+        return response.json() as Promise<DetailResponse>
+      })
+      .then(setDetail)
+      .catch(() => setError('The submission detail could not be loaded.'))
+  }, [selectedId])
+
+  async function changeStatus(status: string) {
+    if (!selectedId) return
+    setMutating(true)
+    setError('')
+    const response = await fetch(`/api/inbox/${selectedId}/status`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status }),
+    })
+    if (!response.ok) {
+      const result = await response.json().catch(() => null) as { error?: string } | null
+      setError(result?.error || 'The status could not be changed.')
+      setMutating(false)
+      return
     }
+
+    const result = await response.json() as { submission: InboxItem }
+    setItems(current => current.map(item =>
+      item.id === selectedId ? { ...item, status, read_at: result.submission.read_at } : item
+    ))
+    setDetail(current => current
+      ? { ...current, submission: { ...current.submission, status, read_at: result.submission.read_at } }
+      : current
+    )
+    setUnreadCount(current => Math.max(0, current - (detail?.submission.read_at ? 0 : 1)))
+    setMutating(false)
   }
 
-  async function dismissCard(id: string) {
-    const supabase = createClient()
-    const { error } = await supabase.from('inbound').update({ status: 'dismissed' }).eq('id', id)
-    if (error) return
-    setDismissed(s => { const n = new Set(s); n.add(id); return n })
+  async function addNote() {
+    if (!selectedId || !note.trim()) return
+    setMutating(true)
+    const response = await fetch(`/api/inbox/${selectedId}/notes`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ body: note }),
+    })
+    if (!response.ok) {
+      setError('The note could not be saved.')
+      setMutating(false)
+      return
+    }
+    const result = await response.json() as { note: SubmissionNote }
+    setDetail(current => current
+      ? { ...current, notes: [...current.notes, result.note] }
+      : current
+    )
+    setItems(current => current.map(item =>
+      item.id === selectedId ? { ...item, note_count: item.note_count + 1 } : item
+    ))
+    setNote('')
+    setMutating(false)
   }
 
-  function copyLink() {
-    const slug = company?.slug || ''
-    navigator.clipboard?.writeText(`prodizzy.ai/${slug}`)
-    setCopyLabel('Copied!')
-    setTimeout(() => setCopyLabel('Copy link'), 2000)
+  function togglePriority(type: string) {
+    setPriorities(current => current.some(priority => priority.type === type)
+      ? current.filter(priority => priority.type !== type)
+      : [...current, { id: type, type, details: priorityDetails[type] || '' }]
+    )
+  }
+
+  async function savePriorities() {
+    setSavingPriorities(true)
+    setPriorityMessage('')
+    const response = await fetch('/api/priorities', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        types: priorities.map(priority => priority.type),
+        details: priorityDetails,
+      }),
+    })
+    const result = await response.json().catch(() => null) as {
+      error?: string
+      priorities?: Priority[]
+    } | null
+    if (!response.ok || !result?.priorities) {
+      setPriorityMessage(result?.error || 'Priorities could not be saved.')
+      setSavingPriorities(false)
+      return
+    }
+    setPriorities(result.priorities)
+    setPriorityMessage('Priorities saved.')
+    setSavingPriorities(false)
   }
 
   async function signOut() {
@@ -93,165 +286,271 @@ export default function DashboardPage() {
     router.refresh()
   }
 
-  if (!loaded) {
-    return <div style={{ background: 'var(--bg)', minHeight: '100vh' }} />
+  function copyPublicLink() {
+    if (!company) return
+    navigator.clipboard.writeText(`${window.location.origin}/${company.slug}`)
+    setCopyLabel('Copied')
+    window.setTimeout(() => setCopyLabel('Copy public link'), 1800)
   }
 
-  const name = company?.name || 'Founder'
-  const slug = company?.slug || ''
-  const init = name.trim().split(' ').map((w: string) => w[0]).join('').toUpperCase().slice(0, 2) || 'P'
-  const greeting = getGreeting()
-  const dateStr = formatDate()
-  const visibleInbound = inbound.filter(item => !dismissed.has(item.id))
+  const initials = company?.name
+    .split(' ')
+    .map(word => word[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2) || 'P'
+  const detailPending = !!selectedId && detail?.submission.id !== selectedId
 
   return (
-    <div style={{ background: 'var(--bg)' }}>
-      {/* Nav */}
-      <div className="nav-outer">
-        <div className="nav-inner">
-          <Image src="/bgremovedlogo.png" alt="Prodizzy" width={130} height={36}
-            style={{ objectFit: 'cover', objectPosition: 'center 48%' }} />
-          <div className="nav-dash-links">
-            <span className="nav-dash-link active">Dashboard</span>
-            <span className="nav-dash-link">
-              Inbound <span style={{ marginLeft: 3, background: 'rgba(232,56,42,.1)', color: 'var(--red)', padding: '1px 6px', borderRadius: 100, fontSize: 10, fontWeight: 700 }}>3</span>
-            </span>
-            <span className="nav-dash-link">Contacts</span>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <Link href={`/${slug}`}>
-              <button className="btn-outline" style={{ fontSize: 13, padding: '8px 16px' }}>View your page</button>
-            </Link>
-            <button className="nav-avatar" onClick={signOut} title="Sign out">{init}</button>
-          </div>
+    <main className="desk-shell">
+      <nav className="desk-nav" aria-label="Founder workspace">
+        <Link href="/" aria-label="Prodizzy home">
+          <Image
+            src="/bgremovedlogo.png"
+            alt="Prodizzy"
+            width={130}
+            height={36}
+            className="logo-img"
+          />
+        </Link>
+        <div className="desk-nav-tabs" role="tablist" aria-label="Workspace sections">
+          <button
+            role="tab"
+            aria-selected={view === 'inbox'}
+            className={view === 'inbox' ? 'active' : ''}
+            onClick={() => setView('inbox')}
+          >
+            Inbox <span>{unreadCount}</span>
+          </button>
+          <button
+            role="tab"
+            aria-selected={view === 'priorities'}
+            className={view === 'priorities' ? 'active' : ''}
+            onClick={() => setView('priorities')}
+          >
+            Priorities
+          </button>
         </div>
-      </div>
-
-      <div className="dash-canvas">
-        {/* Nudge */}
-        {!nudgeHidden && (
-          <div className="nudge">
-            <div className="nudge-text">
-              <strong>Share your Prodizzy page</strong> — let investors, candidates, and partners reach you in one place.
-            </div>
-            <div className="nudge-right">
-              <button className="nudge-btn" onClick={copyLink}>{copyLabel}</button>
-              <Link href={`/${slug}`}>
-                <button className="nudge-btn-ghost">View page</button>
-              </Link>
-              <button className="nudge-close" onClick={() => setNudgeHidden(true)}>×</button>
-            </div>
-          </div>
-        )}
-
-        {/* Header */}
-        <div className="dash-header">
-          <div className="dash-greeting">{greeting}, {name}</div>
-          <h1 className="grad-head dash-title">Today&apos;s Priorities</h1>
-          <div className="dash-meta">{dateStr} · {visibleInbound.length} items need your attention</div>
+        <div className="desk-nav-actions">
+          {company && <Link className="desk-public-link" href={`/${company.slug}`}>View public page</Link>}
+          <button className="nav-avatar" onClick={signOut} title="Sign out">{initials}</button>
         </div>
+      </nav>
 
-        <div>
-          <div className="section-head">
-            <span className="section-label">Inbound</span>
-            <span className="section-count">{visibleInbound.length}</span>
+      {view === 'inbox' ? (
+        <div className="desk-page">
+          <header className="desk-page-header">
+            <div>
+              <p className="desk-kicker">Founder review desk</p>
+              <h1>{company?.name || 'Your inbox'}</h1>
+              <p>Decide what deserves attention. Leave the rest without guilt.</p>
+            </div>
+            <button className="desk-copy" onClick={copyPublicLink}>{copyLabel}</button>
+          </header>
+
+          <div className="desk-filters">
+            <label className="desk-search">
+              <span>Search</span>
+              <input
+                value={search}
+                onChange={event => setSearch(event.target.value)}
+                placeholder="Person, company, or context"
+              />
+            </label>
+            <label>
+              <span>Status</span>
+              <select value={statusFilter} onChange={event => setStatusFilter(event.target.value)}>
+                {STATUS_OPTIONS.map(option => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span>Category</span>
+              <select value={categoryFilter} onChange={event => setCategoryFilter(event.target.value)}>
+                <option value="">All categories</option>
+                {CATEGORY_OPTIONS.map(category => (
+                  <option key={category} value={category}>{category}</option>
+                ))}
+              </select>
+            </label>
           </div>
-          <div className="p-list">
-            {visibleInbound.length === 0 ? (
-              <div className="checklist-card">
-                <div className="checklist-title">No inbound yet</div>
-                <p style={{ color: 'var(--text-60)', fontSize: 14 }}>
-                  Share your Prodizzy page. New submissions will appear here.
-                </p>
+
+          {error && <div className="desk-error" role="alert">{error}</div>}
+
+          <div className="desk-workspace">
+            <section className="desk-queue" aria-label="Inbound queue">
+              <div className="desk-queue-head">
+                <span>{items.length} loaded</span>
+                {loading && <span>Updating…</span>}
               </div>
-            ) : visibleInbound.map(card => (
-              <div key={card.id}
-                className={`p-card${expandedCard === card.id ? ' expanded' : ''}`}
-                onClick={() => toggleCard(card.id)}>
-                  <div className="p-stripe low" />
-                  <div className="p-body">
-                    <div className="p-top">
-                      <div className="p-who">
-                        <span className="p-name">{card.name}</span>
-                        <span className="p-org">· {card.company}</span>
-                      </div>
-                      <div className="p-top-right">
-                        <span className={`p-badge ${card.category.toLowerCase()}`}>{card.category}</span>
-                        <span className="p-chevron">
-                          <svg width="10" height="6" viewBox="0 0 10 6" fill="none">
-                            <path d="M1 1l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                          </svg>
-                        </span>
-                      </div>
-                    </div>
-                    <p className="p-why"><strong>{card.why}</strong> — {card.relevant}</p>
-                    <div className="p-expand">
-                      <div className="p-expand-inner">
-                        <div className="p-actions">
-                          {['Mark actioned', 'Review'].map((action, i) => {
-                            const key = card.id + '_' + action
-                            const isDone = !!doneActions[key]
-                            return (
-                              <button key={action}
-                                className={`p-act-btn ${isDone ? 'done-state' : i === 0 ? 'primary' : 'secondary'}`}
-                                onClick={e => { e.stopPropagation(); if (!isDone) actDone(card.id, action) }}
-                                disabled={isDone}>
-                                {isDone ? `✓ ${doneActions[key]}` : action}
-                              </button>
-                            )
-                          })}
-                          <button className="p-act-btn ghost"
-                            onClick={e => { e.stopPropagation(); dismissCard(card.id) }}>
-                            Dismiss
-                          </button>
-                        </div>
-                        <div className="p-meta">
-                          <div className="p-prio">
-                            <span className="p-dot low" />{card.status === 'reviewing' ? 'Reviewing' : 'New'}
-                          </div>
-                          <span>{new Date(card.created_at).toLocaleDateString()}</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+              {!loading && items.length === 0 ? (
+                <div className="desk-empty">
+                  <h2>Nothing in this lane.</h2>
+                  <p>Change the filters or share your public page to collect the first submission.</p>
                 </div>
-            ))}
-          </div>
-        </div>
+              ) : (
+                items.map(item => (
+                  <button
+                    key={item.id}
+                    className={`desk-queue-item${selectedId === item.id ? ' active' : ''}`}
+                    onClick={() => setSelectedId(item.id)}
+                    aria-pressed={selectedId === item.id}
+                  >
+                    <span className={`desk-unread${item.read_at ? '' : ' active'}`} />
+                    <span className="desk-queue-copy">
+                      <strong>{item.name}</strong>
+                      <span>{item.company}</span>
+                      <small>{item.why}</small>
+                    </span>
+                    <span className="desk-queue-meta">
+                      <em>{item.category}</em>
+                      <small>{formatWhen(item.created_at)}</small>
+                      {item.note_count > 0 && <small>{item.note_count} note{item.note_count === 1 ? '' : 's'}</small>}
+                    </span>
+                  </button>
+                ))
+              )}
+              {nextCursor && (
+                <button className="desk-load-more" onClick={() => loadInbox(nextCursor)} disabled={loading}>
+                  {loading ? 'Loading…' : 'Load more'}
+                </button>
+              )}
+            </section>
 
-        {/* Checklist */}
-        <div className="checklist-card">
-          <div className="checklist-title">Setup checklist</div>
-          <div className="check-items">
-            <div className="check-item done">
-              <div className="check-icon done">
-                <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
-                  <path d="M2 5.5l2.5 2.5L9 3" stroke="#16A34A" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </div>
-              Company setup complete
-            </div>
-            <div className="check-item done">
-              <div className="check-icon done">
-                <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
-                  <path d="M2 5.5l2.5 2.5L9 3" stroke="#16A34A" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </div>
-              Priorities set
-            </div>
-            <Link href={`/${slug}`} style={{ textDecoration: 'none' }}>
-              <div className="check-item todo">
-                <div className="check-icon todo" />
-                Share your Prodizzy page
-              </div>
-            </Link>
-            <div className="check-item todo">
-              <div className="check-icon todo" />
-              Connect Gmail to surface more
-            </div>
+            <aside className="desk-detail" aria-label="Submission detail">
+              {detailPending ? (
+                <div className="desk-detail-placeholder">Loading submission…</div>
+              ) : !detail ? (
+                <div className="desk-detail-placeholder">Choose a submission to review it.</div>
+              ) : (
+                <>
+                  <div className="desk-detail-head">
+                    <div>
+                      <span className="desk-category">{detail.submission.category}</span>
+                      <h2>{detail.submission.name}</h2>
+                      <p>{detail.submission.company}</p>
+                    </div>
+                    <span className={`desk-status status-${detail.submission.status}`}>
+                      {detail.submission.status}
+                    </span>
+                  </div>
+
+                  <div className="desk-action-row">
+                    {detail.submission.status === 'new' && (
+                      <button onClick={() => changeStatus('reviewing')} disabled={mutating}>Start review</button>
+                    )}
+                    {detail.submission.status === 'reviewing' && (
+                      <button onClick={() => changeStatus('actioned')} disabled={mutating}>Mark actioned</button>
+                    )}
+                    {detail.submission.status !== 'dismissed' && detail.submission.status !== 'archived' && (
+                      <button className="secondary" onClick={() => changeStatus('dismissed')} disabled={mutating}>Dismiss</button>
+                    )}
+                    {(detail.submission.status === 'dismissed' || detail.submission.status === 'archived') && (
+                      <button onClick={() => changeStatus('new')} disabled={mutating}>Return to inbox</button>
+                    )}
+                  </div>
+
+                  <section className="desk-context">
+                    <div>
+                      <span>Why they are reaching out</span>
+                      <p>{detail.submission.why}</p>
+                    </div>
+                    <div>
+                      <span>Why they think they are relevant</span>
+                      <p>{detail.submission.relevant}</p>
+                    </div>
+                  </section>
+
+                  {(detail.submission.linkedin || detail.submission.website) && (
+                    <div className="desk-links">
+                      {detail.submission.linkedin && (
+                        <a href={detail.submission.linkedin.includes('://') ? detail.submission.linkedin : `https://${detail.submission.linkedin}`} target="_blank" rel="noreferrer">LinkedIn</a>
+                      )}
+                      {detail.submission.website && (
+                        <a href={detail.submission.website.includes('://') ? detail.submission.website : `https://${detail.submission.website}`} target="_blank" rel="noreferrer">Website</a>
+                      )}
+                    </div>
+                  )}
+
+                  <section className="desk-notes">
+                    <h3>Private notes</h3>
+                    {detail.notes.length === 0 && <p className="desk-muted">No notes yet.</p>}
+                    {detail.notes.map(savedNote => (
+                      <div className="desk-note" key={savedNote.id}>
+                        <p>{savedNote.body}</p>
+                        <span>{formatWhen(savedNote.created_at)}</span>
+                      </div>
+                    ))}
+                    <textarea
+                      value={note}
+                      onChange={event => setNote(event.target.value)}
+                      placeholder="Add context for your future self"
+                      maxLength={2000}
+                    />
+                    <button onClick={addNote} disabled={mutating || !note.trim()}>Save note</button>
+                  </section>
+
+                  <section className="desk-history">
+                    <h3>History</h3>
+                    {detail.events.map(event => (
+                      <div key={event.id}>
+                        <span />
+                        <p>{eventLabel(event)}<small>{formatWhen(event.created_at)}</small></p>
+                      </div>
+                    ))}
+                  </section>
+                </>
+              )}
+            </aside>
           </div>
         </div>
-      </div>
-    </div>
+      ) : (
+        <div className="desk-settings">
+          <header>
+            <p className="desk-kicker">Ranking inputs</p>
+            <h1>What matters now?</h1>
+            <p>Prodizzy will use these priorities to explain why an opportunity belongs near the top.</p>
+          </header>
+          <div className="desk-priority-list">
+            {PRIORITY_OPTIONS.map(option => {
+              const active = priorities.some(priority => priority.type === option.type)
+              return (
+                <div className={`desk-priority${active ? ' active' : ''}`} key={option.type}>
+                  <button
+                    className="desk-priority-toggle"
+                    onClick={() => togglePriority(option.type)}
+                    aria-pressed={active}
+                  >
+                    <span className="desk-priority-check">{active ? '✓' : ''}</span>
+                    <span>
+                      <strong>{option.label}</strong>
+                      <small>{option.description}</small>
+                    </span>
+                  </button>
+                  {active && (
+                    <input
+                      value={priorityDetails[option.type] || ''}
+                      onChange={event => setPriorityDetails(current => ({
+                        ...current,
+                        [option.type]: event.target.value,
+                      }))}
+                      placeholder={`What specifically matters about ${option.label.toLowerCase()}?`}
+                      maxLength={500}
+                    />
+                  )}
+                </div>
+              )
+            })}
+          </div>
+          <div className="desk-settings-footer">
+            <button className="btn-red" onClick={savePriorities} disabled={savingPriorities || priorities.length === 0}>
+              {savingPriorities ? 'Saving…' : 'Save priorities'}
+            </button>
+            {priorityMessage && <span role="status">{priorityMessage}</span>}
+          </div>
+        </div>
+      )}
+    </main>
   )
 }

@@ -368,6 +368,26 @@ export type Database = {
           why: string
         }[]
       }
+      replace_priorities: {
+        Args: {
+          priority_details?: Json
+          priority_types: string[]
+          target_company_id: string
+        }
+        Returns: {
+          company_id: string
+          created_at: string
+          details: string
+          id: string
+          type: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "priorities"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       submit_inbound: {
         Args: {
           company_slug: string

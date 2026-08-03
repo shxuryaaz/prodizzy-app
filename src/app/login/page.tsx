@@ -1,14 +1,36 @@
 'use client'
 
-import { FormEvent, useState } from 'react'
+import { FormEvent, useEffect, useState } from 'react'
 import Image from 'next/image'
+import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 
 export default function LoginPage() {
+  const router = useRouter()
   const [email, setEmail] = useState('')
   const [sending, setSending] = useState(false)
   const [sent, setSent] = useState(false)
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    const hash = new URLSearchParams(window.location.hash.slice(1))
+    const accessToken = hash.get('access_token')
+    const refreshToken = hash.get('refresh_token')
+    if (!accessToken || !refreshToken) return
+
+    createClient().auth.setSession({
+      access_token: accessToken,
+      refresh_token: refreshToken,
+    }).then(({ error: sessionError }) => {
+      if (sessionError) {
+        setError('This sign-in link is no longer valid.')
+        return
+      }
+      window.history.replaceState(null, '', '/login')
+      router.replace('/dashboard')
+      router.refresh()
+    })
+  }, [router])
 
   async function signIn(event: FormEvent) {
     event.preventDefault()

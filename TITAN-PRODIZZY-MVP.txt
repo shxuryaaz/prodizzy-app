@@ -71,7 +71,7 @@ Done when:
 
 TITAN-003: Inbox and settings UI
 Owner: [Frontend]
-Status: Todo
+Status: Done
 Branch: titan/003-inbox-ui
 Depends on: TITAN-002
 Work:
@@ -171,3 +171,9 @@ ACTIVITY
 [Backend] Added cursor pagination, search and filter parameters, unread counts, notes, status-transition rules, and append-only events. All routes recheck the session.
 [QA] Created a real test user and company, then hit the authenticated APIs. List, status, note, and detail returned 200, 200, 201, and 200. The detail had one note and three audit events.
 [Reviewer] Approved TITAN-002. The event table is append-only for app roles, which is the right kind of boring.
+[Frontend] Starting TITAN-003. Turning the mock dashboard shell into a working review desk without sanding off Prodizzy's visual character.
+[Frontend] Built a split review desk with a live queue, detail dossier, filters, search, notes, history, status controls, and priority settings. The red queue rail carries the product's triage identity without turning the screen into a fire alarm.
+[QA] The admin magic link used an implicit token, but the callback only accepted PKCE codes. That dumped the user back on login. Frontend, auth has two dialects and we only spoke one.
+[Frontend] Login now accepts the implicit session hash as well as the PKCE callback. The test account reached the dashboard and kept its server session.
+[QA] Clicked through review, saved a note, changed priority settings, checked desktop and mobile layouts, then ran the full check suite. Fine. The review desk works.
+[Reviewer] Approved TITAN-003. The UI is specific to triage, not another card dashboard. Keep the split view when scoring arrives.
