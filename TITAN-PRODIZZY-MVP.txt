@@ -128,7 +128,7 @@ Done when:
 
 TITAN-007: README and run guide
 Owner: [Docs]
-Status: Todo
+Status: Done
 Branch: titan/007-readme
 Depends on: all build tickets and product QA
 Work:
@@ -192,3 +192,7 @@ ACTIVITY
 [QA] Typecheck caught the database's relevance_reasons shape crossing into the camel-case draft helper. Backend mapped the boundary instead of weakening the type.
 [QA] The full smoke run passed intake, scoring, authenticated inbox, draft creation, approval audit, and account deletion. Health returned 200. All 17 unit tests pass.
 [Reviewer] Approved TITAN-006. Approval is recorded, copy works, and there is still no send button pretending credentials exist.
+[Docs] Starting TITAN-007. Writing the shortest route from clone to a running app, then testing every command instead of hoping Markdown has runtime semantics.
+[Docs] README now has the app sentence, exact Vercel-backed quickstart, expected screen, requirements, three fixes, and the short file map. No badge collection was harmed.
+[QA] Ran npm ci, linked Vercel, pulled development env, and started the app from the README. Then check and e2e:smoke passed on that clean install.
+[Reviewer] Approved TITAN-007. The quickstart assumes Vercel project access and says so before the troubleshooting section has to explain it again.
