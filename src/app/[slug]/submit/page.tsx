@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import { useRouter, useParams } from 'next/navigation'
-import { createClient } from '@/lib/supabase/client'
 
 const CATS = ['Investor', 'Candidate', 'Partner', 'Creator', 'Media', 'Other']
 
@@ -36,20 +35,23 @@ export default function SubmitPage() {
   async function submit() {
     setSubmitting(true)
     setSubmitError('')
-    const supabase = createClient()
-    const { error } = await supabase.rpc('submit_inbound', {
-      company_slug: slug,
-      submitter_name: ibName,
-      submitter_company: ibCo,
-      submitter_linkedin: ibLi,
-      submitter_website: ibWeb,
-      submission_category: category,
-      submission_why: why,
-      submission_relevant: relevant,
+    const response = await fetch(`/api/public/${encodeURIComponent(slug)}/submissions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: ibName,
+        company: ibCo,
+        linkedin: ibLi,
+        website: ibWeb,
+        category,
+        why,
+        relevant,
+      }),
     })
 
-    if (error) {
-      setSubmitError('We could not save your submission. Please check your details and try again.')
+    if (!response.ok) {
+      const result = await response.json().catch(() => null) as { error?: string } | null
+      setSubmitError(result?.error || 'We could not save your submission. Please try again.')
       setSubmitting(false)
       return
     }

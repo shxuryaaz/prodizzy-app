@@ -41,7 +41,7 @@ LOCAL TICKETS
 
 TITAN-001: Platform hardening
 Owner: [Backend]
-Status: Todo
+Status: Done
 Branch: titan/001-platform-hardening
 Depends on: current foundation
 Work:
@@ -161,3 +161,9 @@ FINAL ACCEPTANCE
 ACTIVITY
 [Planner] Local tracking is active. The Linear quota no longer blocks execution.
 [Shipper] Creating the Titan integration baseline from the live, uncommitted foundation before ticket branches begin.
+[Backend] Starting TITAN-001. Tightening request boundaries, adding abuse controls, CI, and tests before product features pile on.
+[Backend] Server validation, a protected API route, database-backed rate limits, headers, CI, and five validation tests are in. Direct anonymous RPC access is gone.
+[QA] The first server credential failed at runtime and turned a missing company into a 500. Backend, the fancy new key is not working with this client.
+[Backend] Replaced it with the project service-role credential and reran the API. Missing companies now return 404 instead of lying.
+[QA] Tested invalid payloads, missing companies, anonymous RPC access, and six requests from one fingerprint. Results: 400, 404, 401, then 201 five times and 429. Fine. It works.
+[Reviewer] Approved TITAN-001. The CSP still permits inline scripts because the Framer export needs them; track that debt when the landing page is replaced.

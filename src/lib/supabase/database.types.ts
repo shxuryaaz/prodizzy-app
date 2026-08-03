@@ -186,6 +186,35 @@ export type Database = {
           },
         ]
       }
+      submission_rate_limits: {
+        Row: {
+          company_id: string
+          fingerprint: string
+          request_count: number
+          window_start: string
+        }
+        Insert: {
+          company_id: string
+          fingerprint: string
+          request_count?: number
+          window_start: string
+        }
+        Update: {
+          company_id?: string
+          fingerprint?: string
+          request_count?: number
+          window_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "submission_rate_limits_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -223,6 +252,7 @@ export type Database = {
       submit_inbound: {
         Args: {
           company_slug: string
+          request_fingerprint: string
           submission_category: string
           submission_relevant: string
           submission_why: string
