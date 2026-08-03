@@ -110,6 +110,7 @@ export type Database = {
           id: string
           linkedin: string
           name: string
+          read_at: string | null
           relevant: string
           status: string
           updated_at: string
@@ -124,6 +125,7 @@ export type Database = {
           id?: string
           linkedin?: string
           name: string
+          read_at?: string | null
           relevant: string
           status?: string
           updated_at?: string
@@ -138,6 +140,7 @@ export type Database = {
           id?: string
           linkedin?: string
           name?: string
+          read_at?: string | null
           relevant?: string
           status?: string
           updated_at?: string
@@ -182,6 +185,96 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      submission_events: {
+        Row: {
+          actor_id: string | null
+          company_id: string
+          created_at: string
+          event_type: string
+          id: string
+          inbound_id: string
+          metadata: Json
+        }
+        Insert: {
+          actor_id?: string | null
+          company_id: string
+          created_at?: string
+          event_type: string
+          id?: string
+          inbound_id: string
+          metadata?: Json
+        }
+        Update: {
+          actor_id?: string | null
+          company_id?: string
+          created_at?: string
+          event_type?: string
+          id?: string
+          inbound_id?: string
+          metadata?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "submission_events_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "submission_events_inbound_id_fkey"
+            columns: ["inbound_id"]
+            isOneToOne: false
+            referencedRelation: "inbound"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      submission_notes: {
+        Row: {
+          author_id: string
+          body: string
+          company_id: string
+          created_at: string
+          id: string
+          inbound_id: string
+          updated_at: string
+        }
+        Insert: {
+          author_id: string
+          body: string
+          company_id: string
+          created_at?: string
+          id?: string
+          inbound_id: string
+          updated_at?: string
+        }
+        Update: {
+          author_id?: string
+          body?: string
+          company_id?: string
+          created_at?: string
+          id?: string
+          inbound_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "submission_notes_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "submission_notes_inbound_id_fkey"
+            columns: ["inbound_id"]
+            isOneToOne: false
+            referencedRelation: "inbound"
             referencedColumns: ["id"]
           },
         ]
@@ -245,9 +338,35 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      inbox_unread_count: { Args: never; Returns: number }
       is_company_member: {
         Args: { target_company_id: string }
         Returns: boolean
+      }
+      list_inbound: {
+        Args: {
+          cursor_created_at?: string
+          cursor_id?: string
+          filter_category?: string
+          filter_status?: string
+          page_size?: number
+          search_text?: string
+        }
+        Returns: {
+          category: string
+          company: string
+          company_id: string
+          created_at: string
+          id: string
+          linkedin: string
+          name: string
+          note_count: number
+          read_at: string
+          relevant: string
+          status: string
+          website: string
+          why: string
+        }[]
       }
       submit_inbound: {
         Args: {
@@ -262,6 +381,30 @@ export type Database = {
           submitter_website: string
         }
         Returns: string
+      }
+      update_submission_status: {
+        Args: { next_status: string; submission_id: string }
+        Returns: {
+          category: string
+          company: string
+          company_id: string
+          created_at: string
+          id: string
+          linkedin: string
+          name: string
+          read_at: string | null
+          relevant: string
+          status: string
+          updated_at: string
+          website: string
+          why: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "inbound"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
     }
     Enums: {

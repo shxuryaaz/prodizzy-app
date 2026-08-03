@@ -57,7 +57,7 @@ Done when:
 
 TITAN-002: Inbox API and audit trail
 Owner: [Backend]
-Status: Todo
+Status: Done
 Branch: titan/002-inbox-api
 Depends on: TITAN-001
 Work:
@@ -167,3 +167,7 @@ ACTIVITY
 [Backend] Replaced it with the project service-role credential and reran the API. Missing companies now return 404 instead of lying.
 [QA] Tested invalid payloads, missing companies, anonymous RPC access, and six requests from one fingerprint. Results: 400, 404, 401, then 201 five times and 429. Fine. It works.
 [Reviewer] Approved TITAN-001. The CSP still permits inline scripts because the Framer export needs them; track that debt when the landing page is replaced.
+[Backend] Starting TITAN-002. Adding durable notes, events, safe transitions, and a paginated query contract under RLS.
+[Backend] Added cursor pagination, search and filter parameters, unread counts, notes, status-transition rules, and append-only events. All routes recheck the session.
+[QA] Created a real test user and company, then hit the authenticated APIs. List, status, note, and detail returned 200, 200, 201, and 200. The detail had one note and three audit events.
+[Reviewer] Approved TITAN-002. The event table is append-only for app roles, which is the right kind of boring.
