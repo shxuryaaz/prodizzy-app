@@ -1,7 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import Image from 'next/image'
 
 const PRI_LABELS: Record<string, string> = {
   raise: 'Fundraising', hire: 'Hiring', partner: 'Partnerships',
@@ -10,23 +9,24 @@ const PRI_LABELS: Record<string, string> = {
 
 interface Priority { id: string; type: string; details: string }
 
-export default async function PublicPage({ params }: { params: { slug: string } }) {
-  const supabase = createClient()
+export default async function PublicPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params
+  const supabase = await createClient()
 
   const { data: company } = await supabase
     .from('companies')
-    .select('*')
-    .eq('slug', params.slug)
+    .select('id, name, website, stage, slug')
+    .eq('slug', slug)
     .single()
 
   if (!company) notFound()
 
   const { data: priorities } = await supabase
     .from('priorities')
-    .select('*')
+    .select('id, type')
     .eq('company_id', company.id)
 
-  const pris: Priority[] = priorities || []
+  const pris: Pick<Priority, 'id' | 'type'>[] = priorities || []
   const firstName = company.name.split(' ')[0]
 
   return (
@@ -48,7 +48,7 @@ export default async function PublicPage({ params }: { params: { slug: string } 
         {/* Eyebrow */}
         <div className="pub-eyebrow">
           <span className="pub-dot" />
-          <span>prodizzy.ai/{params.slug}</span>
+          <span>prodizzy.ai/{slug}</span>
         </div>
 
         {/* Company name */}
@@ -89,7 +89,7 @@ export default async function PublicPage({ params }: { params: { slug: string } 
               <span key={c} className="pub-cat-tag">{c}</span>
             ))}
           </div>
-          <Link href={`/${params.slug}/submit`}>
+          <Link href={`/${slug}/submit`}>
             <button className="pub-cta-btn">
               Continue
               <svg width="13" height="10" viewBox="0 0 13 10" fill="none">

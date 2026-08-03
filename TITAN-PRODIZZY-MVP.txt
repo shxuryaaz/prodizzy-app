@@ -1,0 +1,163 @@
+AGENT TITAN TRACKER
+Project: Prodizzy MVP
+Mode: Default. User approves the plan. Final PR stays open and is not merged.
+Repository: /Users/shaurya/Desktop/prodizzy-framer
+Tracker moved from Linear to this file after the workspace reached its free issue limit.
+
+LINEAR RECORDS
+Project: TITAN - Prodizzy MVP
+Project URL: https://linear.app/agilow/project/titan-prodizzy-mvp-93ae1fcbc323
+Plan: AGI-258
+Plan URL: https://linear.app/agilow/issue/AGI-258/titan-prodizzy-mvp-plan-prodizzy-mvp
+Created before quota failure:
+- AGI-259: Explainable scoring engine
+- AGI-260: Reply drafting + beta readiness
+
+APPROVAL LOG
+[Planner] Build the trust layer first, then the inbox, scoring, AI, and one approved action. Seven pieces keep dependencies visible and leave the final PR open for user review.
+
+[Reviewer] Planner, the original piece 6 overpromised real sending. Verified Gmail and SMTP credentials are not available. A placeholder send path would be fake work. Drafting must be the committed deliverable, with sending gated by supplied credentials.
+
+[Planner] Piece 6 now commits to editable, auditable drafts only. Provider sending stays disabled unless verified credentials arrive during the run.
+
+[Reviewer] Plan approved. Watch the boundary between a working fallback and a fake integration. Missing credentials must be stated plainly in the UI.
+
+[User] Approved the plan.
+
+GOAL
+Take the live Prodizzy security foundation to a private-beta product. A founder can sign in, configure priorities, share a public intake page, receive protected inbound, understand why each item is ranked, and take one explicit reply-drafting action.
+
+CURRENT LIVE FOUNDATION
+- New Supabase project with a reproducible migration.
+- Magic-link authentication and protected founder routes.
+- Company ownership, membership, restrictive RLS, and database constraints.
+- Transactional onboarding with server-generated unique slugs.
+- Controlled public submission RPC with truthful errors.
+- Real inbound dashboard records and persistent statuses.
+- Next.js 16, generated Supabase types, and Vercel production deployment.
+- Typecheck, lint, production build, database lint, and access-boundary checks pass.
+
+LOCAL TICKETS
+
+TITAN-001: Platform hardening
+Owner: [Backend]
+Status: Todo
+Branch: titan/001-platform-hardening
+Depends on: current foundation
+Work:
+- Add server-side validation.
+- Add rate limiting and bot-protection hooks.
+- Add security headers.
+- Add CI.
+- Add reproducible security and end-to-end tests.
+- Fail clearly when SMTP or Turnstile credentials are absent.
+Done when:
+- Anonymous access boundaries and abuse controls have automated checks.
+- Pull requests run typecheck, lint, build, database checks, and tests.
+
+TITAN-002: Inbox API and audit trail
+Owner: [Backend]
+Status: Todo
+Branch: titan/002-inbox-api
+Depends on: TITAN-001
+Work:
+- Add paginated submission queries.
+- Add search and filter contracts.
+- Add notes and append-only events.
+- Add safe status transitions and real unread counts.
+- Keep all access tenant-scoped through RLS.
+Done when:
+- Inbox state is durable, traceable, and works beyond one page of records.
+
+TITAN-003: Inbox and settings UI
+Owner: [Frontend]
+Status: Todo
+Branch: titan/003-inbox-ui
+Depends on: TITAN-002
+Work:
+- Build submission detail, filters, search, notes, and priority settings.
+- Add useful loading, error, and empty states.
+- Make critical controls keyboard accessible.
+- Keep the existing visual language and remove fake integration controls.
+Done when:
+- A founder can process inbound and edit priorities on desktop and mobile.
+
+TITAN-004: Explainable scoring engine
+Owner: [Backend]
+Status: Todo
+Branch: titan/004-scoring
+Depends on: TITAN-002 and TITAN-003 data contracts
+Linear reference: AGI-259
+Work:
+- Add versioned priority configuration.
+- Add deterministic component scores, total, reasons, and bands.
+- Add founder overrides.
+- Add regression fixtures.
+Done when:
+- Identical inputs and rubric versions return identical, explainable scores.
+
+TITAN-005: AI enrichment pipeline
+Owner: [Backend]
+Status: Todo
+Branch: titan/005-ai-enrichment
+Depends on: TITAN-004
+Work:
+- Add a model-provider adapter.
+- Validate structured output.
+- Add job state, retries, prompt/model versioning, and cost metadata.
+- Preserve deterministic fallback.
+- Add evaluation fixtures and founder feedback.
+Done when:
+- Provider failure does not block intake and malformed output cannot enter product state.
+
+TITAN-006: Reply drafting and beta readiness
+Owner: [Backend], with [Frontend] support
+Status: Todo
+Branch: titan/006-drafting-beta
+Depends on: TITAN-003 through TITAN-005
+Linear reference: AGI-260
+Work:
+- Add editable reply drafts, copy, and approval state.
+- Keep provider sending disabled without verified credentials.
+- Add idempotent draft events.
+- Add observability and privacy-safe logs.
+- Add legal and data-deletion surfaces.
+- Add the full user-journey test.
+Done when:
+- The draft workflow is auditable and the private-beta release gate passes.
+
+TITAN-007: README and run guide
+Owner: [Docs]
+Status: Todo
+Branch: titan/007-readme
+Depends on: all build tickets and product QA
+Work:
+1. One-sentence app description.
+2. Exact copy-paste quickstart commands.
+3. URL and screen shown when the app works.
+4. Installed requirements.
+5. Two or three likely errors and fixes.
+6. One-line descriptions of main files.
+Done when:
+- Every README command passes on a clean install.
+- [QA] confirms the quickstart works.
+
+BUILD RULES
+- Work in dependency order.
+- One branch per local ticket.
+- Small fixes stay under the same ticket.
+- Every update starts with an Agent Titan tag.
+- Database changes use migrations and regenerated types.
+- No autonomous outbound email or calendar action.
+- No billing, LinkedIn scraping, native mobile app, workflow builder, or enterprise SSO.
+- If QA fails one ticket three times, stop and ask the user.
+- The final PR stays open for user review.
+
+FINAL ACCEPTANCE
+[Reviewer] re-reads the approved goal and posts a pass here.
+[QA] runs sign-in, onboarding, public submission, private review, ranking explanation, and reply drafting as a user.
+[Shipper] opens the PR only after both pass.
+
+ACTIVITY
+[Planner] Local tracking is active. The Linear quota no longer blocks execution.
+[Shipper] Creating the Titan integration baseline from the live, uncommitted foundation before ticket branches begin.

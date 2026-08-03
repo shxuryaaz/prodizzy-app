@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import { useRouter, useParams } from 'next/navigation'
-import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 
 const CATS = ['Investor', 'Candidate', 'Partner', 'Creator', 'Media', 'Other']
@@ -21,6 +20,7 @@ export default function SubmitPage() {
   const [why, setWhy]           = useState('')
   const [relevant, setRelevant] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState('')
 
   function goStep(n: number) {
     setStep(n)
@@ -35,19 +35,25 @@ export default function SubmitPage() {
 
   async function submit() {
     setSubmitting(true)
-    try {
-      const supabase = createClient()
-      const { data: co } = await supabase
-        .from('companies').select('id').eq('slug', slug).single()
-      if (co) {
-        await supabase.from('inbound').insert({
-          company_id: co.id,
-          name: ibName, company: ibCo,
-          linkedin: ibLi, website: ibWeb,
-          category, why, relevant
-        })
-      }
-    } catch {}
+    setSubmitError('')
+    const supabase = createClient()
+    const { error } = await supabase.rpc('submit_inbound', {
+      company_slug: slug,
+      submitter_name: ibName,
+      submitter_company: ibCo,
+      submitter_linkedin: ibLi,
+      submitter_website: ibWeb,
+      submission_category: category,
+      submission_why: why,
+      submission_relevant: relevant,
+    })
+
+    if (error) {
+      setSubmitError('We could not save your submission. Please check your details and try again.')
+      setSubmitting(false)
+      return
+    }
+
     router.push(`/${slug}/submit/success`)
   }
 
@@ -154,6 +160,9 @@ export default function SubmitPage() {
                 </span>
               : <>Submit <svg width="13" height="10" viewBox="0 0 13 10" fill="none"><path d="M1.5 5h10M7 1l4 4-4 4" stroke="white" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg></>}
           </button>
+          {submitError && (
+            <p style={{ color: 'var(--red)', fontSize: 13, marginTop: 12 }}>{submitError}</p>
+          )}
         </div>
 
       </div>
