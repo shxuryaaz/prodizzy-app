@@ -307,21 +307,22 @@ img[src*="/product-dashboard.png"] {
   background: rgb(250, 249, 248);
   box-shadow: 0 24px 70px rgba(61, 47, 43, .18) !important;
 }
-/* Room under the product shot now that it is shown in full. */
-.prodizzy-hero { padding-bottom: 72px !important; }
+/* Room under the product shot now that it is shown in full, plus the phone
+   that hangs past its bottom right corner. */
+.prodizzy-hero { padding-bottom: 132px !important; }
 
 .prodizzy-mobile-preview {
   position: absolute;
   z-index: 20;
-  right: 2.5%;
-  bottom: 3.5%;
-  width: 21%;
+  right: -2%;
+  bottom: -9%;
+  width: 27%;
   aspect-ratio: 390 / 844;
   overflow: hidden;
-  border: 5px solid rgb(45, 42, 41);
-  border-radius: 24px;
+  border: 7px solid rgb(28, 26, 25);
+  border-radius: 32px;
   background: rgb(250, 249, 248);
-  box-shadow: 0 24px 56px rgba(41, 34, 31, .28);
+  box-shadow: 0 30px 70px rgba(41, 34, 31, .32);
   pointer-events: none;
 }
 .prodizzy-mobile-preview::before {
