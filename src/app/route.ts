@@ -283,6 +283,16 @@ img[src*="/product-dashboard.png"] {
   background: rgb(250, 249, 248);
   filter: none !important;
 }
+/* The helper classes below are added by JS, which is a frame too late to stop
+   the reveal. These two selectors exist in the exported markup, so the product
+   shot is static from first paint. Re-exporting from Framer will change them. */
+[data-framer-appear-id="1b0p8xa"],
+.framer-1b0p8xa {
+  opacity: 1 !important;
+  transform: none !important;
+  animation: none !important;
+  transition: none !important;
+}
 .prodizzy-dashboard-wrapper,
 .prodizzy-desktop-stage,
 .prodizzy-product-frame {
