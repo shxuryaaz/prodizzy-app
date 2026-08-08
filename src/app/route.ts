@@ -190,6 +190,26 @@ const LANDING_RUNTIME = `<script>
       if (frame) frame.classList.add('prodizzy-product-frame');
       if (stage) stage.classList.add('prodizzy-desktop-stage');
       if (wrapper) wrapper.classList.add('prodizzy-dashboard-wrapper');
+      // Framer pins the wrapper to 620px and clips the hero, so the app is only
+      // ever a peek. Inline + important is the only thing that beats its own
+      // stylesheet here. Grow both so the whole product shot is visible.
+      var heroSection = dashboardImage.closest('section');
+      if (heroSection) {
+        heroSection.classList.add('prodizzy-hero');
+        heroSection.style.setProperty('height', 'auto', 'important');
+        heroSection.style.setProperty('overflow', 'visible', 'important');
+      }
+      if (wrapper) {
+        wrapper.style.setProperty('overflow', 'visible', 'important');
+        // The stage is positioned, so the wrapper does not grow to it on its
+        // own. Reserve its real height or the shot overlaps the next section.
+        if (stage) {
+          wrapper.style.setProperty('height', stage.offsetHeight + 'px', 'important');
+        }
+      }
+      var container = wrapper && wrapper.parentElement;
+      if (container) container.style.setProperty('height', 'auto', 'important');
+
       if (stage && !stage.querySelector('.prodizzy-mobile-preview')) {
         var mobilePreview = document.createElement('div');
         mobilePreview.className = 'prodizzy-mobile-preview';
@@ -287,6 +307,9 @@ img[src*="/product-dashboard.png"] {
   background: rgb(250, 249, 248);
   box-shadow: 0 24px 70px rgba(61, 47, 43, .18) !important;
 }
+/* Room under the product shot now that it is shown in full. */
+.prodizzy-hero { padding-bottom: 72px !important; }
+
 .prodizzy-mobile-preview {
   position: absolute;
   z-index: 20;
