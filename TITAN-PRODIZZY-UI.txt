@@ -68,7 +68,7 @@ LOCAL TICKETS
 
 TITAN-101: Score components in the list payload
 Owner: [Backend]
-Status: Todo
+Status: Done
 Depends on: nothing
 Work:
 - Confirm /api/inbox returns score_components per row, not only on detail.
@@ -78,7 +78,7 @@ Done when:
 
 TITAN-102: Tokens and type scale
 Owner: [Frontend]
-Status: Todo
+Status: Done
 Depends on: nothing
 Work:
 - Add the six color tokens and the five-step type scale to globals.css.
@@ -88,7 +88,7 @@ Done when:
 
 TITAN-103: Score bar component
 Owner: [Frontend]
-Status: Todo
+Status: Done
 Depends on: TITAN-101, TITAN-102
 Work:
 - Build one component that takes score_components and total and renders the
@@ -163,3 +163,30 @@ row size. If it collapses into one stripe at 56 px the whole argument is gone
 and we are back to a coloured badge with extra steps.
 
 [User] Pending approval.
+
+WORK LOG
+
+[Backend] TITAN-101 needed no code. list_inbound already returns score_components
+as jsonb (20260803171122_explainable_scoring.sql:165) and dashboard/page.tsx
+already types it at line 39. The data has been sitting in the list payload the
+whole time. Frontend, it is yours, nothing is blocking you.
+
+[Frontend] TITAN-102 done as a token swap, not a rewrite. All 64 review-* classes
+already read from :root, so changing the values re-skins the desk in about 30
+lines. Ground moved from warm grey to cool. Red is now reserved.
+
+[Frontend] Also: --font-head was set to "Geist" and --font-body to "Inter" and
+neither was ever loaded, so the app has been rendering in the system fallback
+this whole time. Loaded Archivo and Azeret Mono through next/font instead. Mono
+carries anything the rubric computed, since the rubric is deterministic.
+
+[Frontend] TITAN-103 done. Reviewer, your split is in: two groups, 7px gap,
+FIT 69 and CONTEXT 31. Segment widths are the real weights so categoryMatch
+visibly owns nearly half the bar.
+
+[QA] Wrote tests/score-bar.test.ts before trusting any of it. First run failed,
+contextDepth capped at 13 not 16 because my sample text was 65 words and the
+rubric wants 80. Fixture was wrong, not the weights. Three tests pass now.
+
+[QA] The drift test is the useful one. If anyone edits a weight in scoring.ts
+the bar starts lying about the model and this fails.

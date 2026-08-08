@@ -10,6 +10,7 @@ import {
 } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { ScoreBar } from '@/components/score-bar'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 
@@ -670,11 +671,15 @@ function Dashboard() {
     .toUpperCase()
     .slice(0, 2) || 'P'
 
+  // The list already arrives ranked, so the first unread row is the highest
+  // ranked thing still waiting on you. It is the only row allowed to go red.
+  const nextUpId = items.find(item => !item.read_at)?.id
+
   return (
     <main className={`review-shell${isMobile && selectedId ? ' mobile-detail' : ''}`}>
       <header className="review-appbar">
         <Link href="/" className="review-brand" aria-label="Prodizzy home">
-          <Image src="/bgremovedlogo.png" alt="" width={112} height={32} />
+          <Image src="/logo.png" alt="" width={107} height={32} />
         </Link>
         <nav className="review-primary-nav" aria-label="Workspace">
           <button
@@ -806,7 +811,10 @@ function Dashboard() {
                     onClick={() => selectItem(item.id)}
                     aria-current={selectedId === item.id ? 'true' : undefined}
                   >
-                    <span className={`review-unread${item.read_at ? '' : ' active'}`} aria-hidden="true" />
+                    <span
+                      className={`review-unread${item.read_at ? '' : ' active'}${item.id === nextUpId ? ' next' : ''}`}
+                      aria-hidden="true"
+                    />
                     <span className="review-row-main">
                       <span className="review-row-title">
                         <strong>{item.name}</strong>
@@ -815,13 +823,14 @@ function Dashboard() {
                       <span className="review-row-request">{item.category} · {item.why}</span>
                     </span>
                     <span className="review-row-side">
-                      <time dateTime={item.created_at} title={formatExact(item.created_at)}>{relativeTime(item.created_at)}</time>
-                      {matchTier(total) && (
-                        <span className={`review-match review-match-${matchTone(total)}`}>
-                          {matchTier(total)}
+                      <span className="review-row-meta">
+                        {item.note_count > 0 && <small>{item.note_count} note{item.note_count === 1 ? '' : 's'}</small>}
+                        <time dateTime={item.created_at} title={formatExact(item.created_at)}>{relativeTime(item.created_at)}</time>
+                        <span className={`review-row-total${total === null ? ' unranked' : ''}`}>
+                          {total === null ? '--' : total}
                         </span>
-                      )}
-                      {item.note_count > 0 && <small>{item.note_count} note{item.note_count === 1 ? '' : 's'}</small>}
+                      </span>
+                      <ScoreBar components={item.score_components} total={total} />
                     </span>
                     <span className="sr-only">
                       {item.read_at ? 'Read' : 'Unread'}, {item.status}
@@ -925,14 +934,11 @@ function Dashboard() {
                             <strong>{detail.score.overridden_total} / 100</strong>
                           </div>
                         )}
-                        <div className="review-score-components">
-                          {Object.entries(detail.score.components).map(([label, value]) => (
-                            <div key={label}>
-                              <span>{label.replace(/([A-Z])/g, ' $1')}</span>
-                              <strong>{value}</strong>
-                            </div>
-                          ))}
-                        </div>
+                        <ScoreBar
+                          components={detail.score.components}
+                          total={detail.score.overridden_total ?? detail.score.total}
+                          size="detail"
+                        />
                         <ul>{detail.score.reasons.map(reason => <li key={reason}>{reason}</li>)}</ul>
                         {detail.score.override_reason && <p>Founder note: {detail.score.override_reason}</p>}
                         <button className="review-text-action" onClick={() => setAdjustOpen(current => !current)}>

@@ -46,7 +46,7 @@ export default function AccountPage() {
     <main className="account-shell">
       <nav className="account-nav">
         <Link href="/dashboard">
-          <Image src="/bgremovedlogo.png" alt="Prodizzy" width={130} height={36} className="logo-img" />
+          <Image src="/logo.png" alt="Prodizzy" width={120} height={36} className="logo-img" />
         </Link>
         <Link href="/dashboard">Back to inbox</Link>
       </nav>
