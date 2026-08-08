@@ -235,3 +235,22 @@ run the two vercel commands, they need an interactive login I do not have.
 [Reviewer] The split survived contact with reality, which was the thing I was
 worried about. Elena at 55 and Jon at 79 read as different shapes, not just
 different numbers. Approved.
+
+SHIPPING
+
+[Shipper] Branch titan/prodizzy-ui pushed. PR open and left unmerged as the mode
+requires: https://github.com/shxuryaaz/prodizzy-app/pull/2
+Two commits, 682 insertions against 2979 deletions.
+
+[Planner] Shipped: one score bar used in both surfaces, a real landing page,
+one token set, fonts that actually load, and a cropped logo. Cut nothing from
+the plan. Two things were not in it and got done anyway, the logo and the dead
+font declarations, because both were making the type look broken.
+
+[Planner] Next time: the 166px row height in the plan came off a 2x marketing
+screenshot instead of the CSS, and it survived all the way to a done-condition
+before QA measured the real thing. Read the stylesheet, not the picture.
+
+[Planner] Still open: mobile has not been seen on a real viewport, and the
+review desk needs a signed-in pass to confirm 13 rows and the selection contrast
+against live data.
