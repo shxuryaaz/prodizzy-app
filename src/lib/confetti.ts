@@ -16,7 +16,6 @@ export function confetti(canvas: HTMLCanvasElement | null) {
     sa: (Math.random() - .5) * .15,
     rect: Math.random() > .45
   }))
-  let rid: number
   ;(function tick() {
     cx.clearRect(0, 0, canvas.width, canvas.height)
     let any = false
@@ -28,7 +27,7 @@ export function confetti(canvas: HTMLCanvasElement | null) {
       else { cx.beginPath(); cx.arc(0, 0, p.r, 0, Math.PI * 2); cx.fill() }
       cx.restore()
     })
-    if (any) rid = requestAnimationFrame(tick)
+    if (any) requestAnimationFrame(tick)
     else cx.clearRect(0, 0, canvas.width, canvas.height)
   })()
 }

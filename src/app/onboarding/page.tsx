@@ -38,15 +38,20 @@ export default function OnboardingPage() {
   const [stage, setStage]           = useState('')
   const [priorities, setPriorities] = useState<Set<string>>(new Set())
   const [priDetails, setPriDetails] = useState<Record<string, string>>({})
-  const [connections, setConnections] = useState<Set<string>>(new Set())
-  const [connecting, setConnecting] = useState<Record<string, boolean>>({})
   const [slug, setSlug]             = useState('your-company')
   const [saving, setSaving]         = useState(false)
-  const [nudgeHidden, setNudgeHidden] = useState(false)
+  const [saveError, setSaveError]   = useState('')
 
-  // Redirect if already onboarded
   useEffect(() => {
-    if (localStorage.getItem('prodizzy_slug')) router.replace('/dashboard')
+    const supabase = createClient()
+    supabase
+      .from('company_members')
+      .select('company_id')
+      .limit(1)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data) router.replace('/dashboard')
+      })
   }, [router])
 
   // Keyboard navigation
@@ -84,38 +89,33 @@ export default function OnboardingPage() {
   function togglePri(id: string) {
     setPriorities(prev => {
       const next = new Set(prev)
-      next.has(id) ? next.delete(id) : next.add(id)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
       return next
     })
   }
 
-  async function connectSvc(id: string) {
-    setConnecting(c => ({ ...c, [id]: true }))
-    await new Promise(r => setTimeout(r, 1300))
-    setConnections(c => { const n = new Set(c); n.add(id); return n })
-    setConnecting(c => ({ ...c, [id]: false }))
-  }
-
   async function openDash() {
     setSaving(true)
-    const s = mkSlug(name)
-    try {
-      const supabase = createClient()
-      const { data: co, error } = await supabase
-        .from('companies')
-        .insert({ name, website: url, stage, slug: s })
-        .select('id')
-        .single()
-      if (!error && co) {
-        const rows = [...priorities].map(type => ({
-          company_id: co.id, type, details: priDetails[type] || ''
-        }))
-        if (rows.length) await supabase.from('priorities').insert(rows)
-      }
-    } catch {}
-    localStorage.setItem('prodizzy_slug', s)
-    localStorage.setItem('prodizzy_company', name)
+    setSaveError('')
+    const supabase = createClient()
+    const { data, error } = await supabase.rpc('create_company_with_priorities', {
+      company_name: name,
+      company_website: url,
+      company_stage: stage,
+      priority_types: [...priorities],
+      priority_details: priDetails,
+    })
+
+    if (error || !data) {
+      setSaveError(error?.message || 'Could not create your company. Please try again.')
+      setSaving(false)
+      return
+    }
+
+    setSlug(data.slug)
     router.push('/dashboard')
+    router.refresh()
   }
 
   const pct = (slide / TOTAL) * 100
@@ -176,11 +176,11 @@ export default function OnboardingPage() {
             <h2 className="grad-head tf-q">What stage is<br />your company?</h2>
             <div className="pill-options">
               {STAGES.map((s, i) => (
-                <div key={s}
+                <button type="button" key={s}
                   className={`pill-opt${stage === s ? ' sel' : ''}`}
                   onClick={() => { setStage(s); setTimeout(() => goSlide(4), 320) }}>
                   <span className="pill-opt-letter">{String.fromCharCode(65 + i)}</span>{s}
-                </div>
+                </button>
               ))}
             </div>
             <div className="tf-actions" style={{ marginTop: 32 }}>
@@ -200,20 +200,21 @@ export default function OnboardingPage() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 4 }}>
               {PRI_OPTS.map(o => (
                 <div key={o.id}>
-                  <div className={`pill-opt${priorities.has(o.id) ? ' sel' : ''}`}
+                  <button type="button" className={`pill-opt${priorities.has(o.id) ? ' sel' : ''}`}
                     onClick={() => togglePri(o.id)}>
                     <span style={{ fontSize: 18, lineHeight: 1 }}>{o.e}</span>
                     <span style={{ flex: 1 }}>{o.t}</span>
                     <span style={{ fontSize: 12, color: 'var(--text-40)', fontWeight: 400 }}>{o.d}</span>
-                  </div>
-                  <div className={`pri-detail${priorities.has(o.id) ? ' open' : ''}`}>
-                    <div style={{ padding: '0 4px' }}>
-                      <input className="pri-detail-input" type="text" placeholder="Any specifics?"
-                        onClick={e => e.stopPropagation()}
-                        value={priDetails[o.id] || ''}
-                        onChange={e => setPriDetails(d => ({ ...d, [o.id]: e.target.value }))} />
+                  </button>
+                  {priorities.has(o.id) && (
+                    <div className="pri-detail open">
+                      <div style={{ padding: '0 4px' }}>
+                        <input className="pri-detail-input" type="text" placeholder="Any specifics?"
+                          value={priDetails[o.id] || ''}
+                          onChange={e => setPriDetails(d => ({ ...d, [o.id]: e.target.value }))} />
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </div>
               ))}
             </div>
@@ -234,7 +235,7 @@ export default function OnboardingPage() {
             <p style={{ fontSize: 14, color: 'var(--text-60)', marginBottom: 28, marginTop: -20 }}>Optional — add later anytime.</p>
             <div className="conn-list">
               {SVCS.map(svc => (
-                <div key={svc.id} className={`conn-card${connections.has(svc.id) ? ' connected' : ''}`}>
+                <div key={svc.id} className="conn-card">
                   <div className="conn-left">
                     <div className="conn-icon" style={{ background: svc.color + '12' }}>{svc.icon}</div>
                     <div>
@@ -242,12 +243,7 @@ export default function OnboardingPage() {
                       <div className="conn-desc">{svc.desc}</div>
                     </div>
                   </div>
-                  {connections.has(svc.id)
-                    ? <button className="conn-btn done" disabled>✓ Connected</button>
-                    : <button className="conn-btn" disabled={connecting[svc.id]}
-                        onClick={() => connectSvc(svc.id)}>
-                        {connecting[svc.id] ? 'Connecting…' : 'Connect'}
-                      </button>}
+                  <span className="badge-soon">Coming soon</span>
                 </div>
               ))}
               <div className="conn-card">
@@ -268,7 +264,7 @@ export default function OnboardingPage() {
             </div>
             <div className="tf-actions">
               <button className="btn-red" onClick={() => goSlide(6)}>Continue <OkArrow /></button>
-              <span className="tf-skip" onClick={() => goSlide(6)}>Skip for now</span>
+              <button type="button" className="tf-skip" onClick={() => goSlide(6)}>Skip for now</button>
             </div>
           </div>
         </div>
@@ -300,6 +296,9 @@ export default function OnboardingPage() {
               onClick={openDash} disabled={saving}>
               {saving ? 'Saving…' : <><span>Open Dashboard</span> <OkArrow /></>}
             </button>
+            {saveError && (
+              <p style={{ color: 'var(--red)', fontSize: 13, marginTop: 12 }}>{saveError}</p>
+            )}
           </div>
         </div>
 

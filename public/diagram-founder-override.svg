@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1158" height="759" viewBox="0 0 1158 759" fill="none">
+  <rect width="1158" height="759" rx="36" fill="#F7F7F5"/>
+  <text x="58" y="72" fill="#777A74" font-family="Inter, Arial" font-size="18" font-weight="700" letter-spacing="2">FOUNDER JUDGMENT</text>
+  <rect x="58" y="104" width="434" height="472" rx="26" fill="white" stroke="#E1E3DE" stroke-width="2"/>
+  <text x="98" y="158" fill="#8C8F88" font-family="Inter, Arial" font-size="17" font-weight="700">RULE ESTIMATE</text>
+  <text x="98" y="276" fill="#30322E" font-family="Inter, Arial" font-size="94" font-weight="700">91</text>
+  <rect x="100" y="305" width="170" height="46" rx="23" fill="#FDECEA"/>
+  <circle cx="126" cy="328" r="7" fill="#E8382A"/>
+  <text x="146" y="336" fill="#B62B20" font-family="Inter, Arial" font-size="20" font-weight="700">Strong match</text>
+  <text x="98" y="401" fill="#5F625C" font-family="Inter, Arial" font-size="19">Category and priority signals align.</text>
+  <text x="98" y="439" fill="#5F625C" font-family="Inter, Arial" font-size="19">Original evidence stays attached.</text>
+  <path d="M514 337H620" stroke="#E8382A" stroke-width="5" stroke-linecap="round"/>
+  <path d="M599 316L622 337L599 358" stroke="#E8382A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="650" y="104" width="450" height="472" rx="26" fill="#30322E"/>
+  <text x="692" y="158" fill="#B6B8B3" font-family="Inter, Arial" font-size="17" font-weight="700">FOUNDER PRIORITY</text>
+  <text x="692" y="276" fill="white" font-family="Inter, Arial" font-size="94" font-weight="700">72</text>
+  <rect x="694" y="305" width="188" height="46" rx="23" fill="#4B4E48"/>
+  <circle cx="720" cy="328" r="7" fill="#D99A32"/>
+  <text x="740" y="336" fill="#F5D7A4" font-family="Inter, Arial" font-size="20" font-weight="700">Possible match</text>
+  <text x="692" y="406" fill="#BFC1BC" font-family="Inter, Arial" font-size="17" font-weight="700">WHY I CHANGED IT</text>
+  <rect x="692" y="432" width="362" height="82" rx="14" fill="#41443F"/>
+  <text x="716" y="468" fill="white" font-family="Inter, Arial" font-size="20">Existing relationship is weak.</text>
+  <text x="716" y="494" fill="#AEB1AA" font-family="Inter, Arial" font-size="16">Changed by founder / today</text>
+  <rect x="58" y="616" width="1042" height="84" rx="18" fill="white" stroke="#E1E3DE" stroke-width="2"/>
+  <circle cx="95" cy="658" r="13" fill="#E8F6EE"/>
+  <path d="M88 658L93 663L102 653" stroke="#197A43" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="124" y="650" fill="#30322E" font-family="Inter, Arial" font-size="19" font-weight="700">Original estimate preserved</text>
+  <text x="124" y="676" fill="#777A74" font-family="Inter, Arial" font-size="16">The founder decision never erases the rule evidence.</text>
+</svg>

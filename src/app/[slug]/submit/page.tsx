@@ -2,8 +2,6 @@
 
 import { useState } from 'react'
 import { useRouter, useParams } from 'next/navigation'
-import Link from 'next/link'
-import { createClient } from '@/lib/supabase/client'
 
 const CATS = ['Investor', 'Candidate', 'Partner', 'Creator', 'Media', 'Other']
 
@@ -21,6 +19,7 @@ export default function SubmitPage() {
   const [why, setWhy]           = useState('')
   const [relevant, setRelevant] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState('')
 
   function goStep(n: number) {
     setStep(n)
@@ -35,19 +34,28 @@ export default function SubmitPage() {
 
   async function submit() {
     setSubmitting(true)
-    try {
-      const supabase = createClient()
-      const { data: co } = await supabase
-        .from('companies').select('id').eq('slug', slug).single()
-      if (co) {
-        await supabase.from('inbound').insert({
-          company_id: co.id,
-          name: ibName, company: ibCo,
-          linkedin: ibLi, website: ibWeb,
-          category, why, relevant
-        })
-      }
-    } catch {}
+    setSubmitError('')
+    const response = await fetch(`/api/public/${encodeURIComponent(slug)}/submissions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: ibName,
+        company: ibCo,
+        linkedin: ibLi,
+        website: ibWeb,
+        category,
+        why,
+        relevant,
+      }),
+    })
+
+    if (!response.ok) {
+      const result = await response.json().catch(() => null) as { error?: string } | null
+      setSubmitError(result?.error || 'We could not save your submission. Please try again.')
+      setSubmitting(false)
+      return
+    }
+
     router.push(`/${slug}/submit/success`)
   }
 
@@ -74,26 +82,26 @@ export default function SubmitPage() {
           <p className="ib-hint">A few details so we can put your submission in context.</p>
           <div className="ib-fields">
             <div>
-              <label className="ib-field-label">Your name</label>
-              <input className="ib-input" type="text" placeholder="Alex Johnson"
+              <label className="ib-field-label" htmlFor="ib-name">Your name</label>
+              <input id="ib-name" className="ib-input" type="text" placeholder="Alex Johnson"
                 autoComplete="name" value={ibName} onChange={e => setIbName(e.target.value)} />
             </div>
             <div>
-              <label className="ib-field-label">Company</label>
-              <input className="ib-input" type="text" placeholder="Acme Ventures"
+              <label className="ib-field-label" htmlFor="ib-company">Company</label>
+              <input id="ib-company" className="ib-input" type="text" placeholder="Acme Ventures"
                 autoComplete="organization" value={ibCo} onChange={e => setIbCo(e.target.value)} />
             </div>
             <div>
-              <label className="ib-field-label">LinkedIn URL</label>
-              <input className="ib-input" type="url" placeholder="linkedin.com/in/alexjohnson"
+              <label className="ib-field-label" htmlFor="ib-linkedin">LinkedIn URL</label>
+              <input id="ib-linkedin" className="ib-input" type="url" placeholder="linkedin.com/in/alexjohnson"
                 value={ibLi} onChange={e => setIbLi(e.target.value)} />
             </div>
             <div>
-              <label className="ib-field-label">
+              <label className="ib-field-label" htmlFor="ib-website">
                 Website{' '}
                 <span style={{ fontSize: 10, color: 'var(--text-25)', fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>optional</span>
               </label>
-              <input className="ib-input" type="url" placeholder="acme.vc"
+              <input id="ib-website" className="ib-input" type="url" placeholder="acme.vc"
                 value={ibWeb} onChange={e => setIbWeb(e.target.value)} />
             </div>
           </div>
@@ -112,11 +120,11 @@ export default function SubmitPage() {
           <p className="ib-hint">This helps Prodizzy route your submission to the right priority.</p>
           <div className="cat-grid">
             {CATS.map(c => (
-              <div key={c}
+              <button type="button" key={c}
                 className={`cat-pill${category === c ? ' sel' : ''}`}
                 onClick={() => { setCategory(c); setTimeout(() => goStep(3), 220) }}>
                 {c}
-              </div>
+              </button>
             ))}
           </div>
           <button className="ib-btn" onClick={() => goStep(3)} disabled={!category}>
@@ -133,14 +141,14 @@ export default function SubmitPage() {
           <p className="ib-hint">Be direct. What do you want and why are you the right person for it?</p>
           <div className="ib-fields">
             <div>
-              <label className="ib-field-label">Why are you reaching out?</label>
-              <textarea className="ib-textarea"
+              <label className="ib-field-label" htmlFor="ib-why">Why are you reaching out?</label>
+              <textarea id="ib-why" className="ib-textarea"
                 placeholder="Be specific — what do you want from this conversation?"
                 value={why} onChange={e => setWhy(e.target.value)} />
             </div>
             <div>
-              <label className="ib-field-label">Why are you relevant?</label>
-              <textarea className="ib-textarea"
+              <label className="ib-field-label" htmlFor="ib-relevant">Why are you relevant?</label>
+              <textarea id="ib-relevant" className="ib-textarea"
                 placeholder="What makes you the right person? Credentials, connections, track record."
                 value={relevant} onChange={e => setRelevant(e.target.value)} />
             </div>
@@ -154,6 +162,9 @@ export default function SubmitPage() {
                 </span>
               : <>Submit <svg width="13" height="10" viewBox="0 0 13 10" fill="none"><path d="M1.5 5h10M7 1l4 4-4 4" stroke="white" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg></>}
           </button>
+          {submitError && (
+            <p style={{ color: 'var(--red)', fontSize: 13, marginTop: 12 }}>{submitError}</p>
+          )}
         </div>
 
       </div>
