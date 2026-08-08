@@ -175,6 +175,15 @@ const LANDING_RUNTIME = `<script>
       return (image.currentSrc || image.src).includes('/product-dashboard.png');
     });
     if (dashboardImage) {
+      // The template left its own placeholder's dimensions on this img:
+      // srcset "3328w" and width/height 3328x2082, aspect 1.60. The real file
+      // is 1760x1280, aspect 1.38. The mismatch is what was cropping the app.
+      if (dashboardImage.getAttribute('width') !== '1760') {
+        dashboardImage.setAttribute('srcset', '/product-dashboard.png 1760w');
+        dashboardImage.setAttribute('sizes', 'calc(min(100vw - 60px, 1240px) - 40px)');
+        dashboardImage.setAttribute('width', '1760');
+        dashboardImage.setAttribute('height', '1280');
+      }
       var frame = dashboardImage.closest('[data-framer-name="Image 2"]');
       var stage = dashboardImage.closest('[data-framer-name="Desktop 01"]');
       var wrapper = dashboardImage.closest('[data-framer-name="Dashboard Wrapper"]');
@@ -247,9 +256,11 @@ const PRODUCT_SCREENSHOT_STYLE = `<style>
   display: none !important;
 }
 img[src*="/product-dashboard.png"] {
+  width: 100% !important;
+  height: 100% !important;
   object-fit: contain !important;
-  object-position: center top !important;
-  background: rgb(245, 245, 245);
+  object-position: center !important;
+  background: rgb(250, 249, 248);
   filter: none !important;
 }
 .prodizzy-dashboard-wrapper,
@@ -265,7 +276,11 @@ img[src*="/product-dashboard.png"] {
 .prodizzy-desktop-stage {
   position: relative !important;
 }
+/* Frame takes the screenshot's real aspect so the whole app is visible,
+   the way the Agilow hero shows a complete product shot. */
 .prodizzy-product-frame {
+  aspect-ratio: 1760 / 1280;
+  height: auto !important;
   overflow: hidden !important;
   border: 1px solid rgba(61, 61, 61, .14);
   border-radius: 16px !important;
@@ -275,9 +290,9 @@ img[src*="/product-dashboard.png"] {
 .prodizzy-mobile-preview {
   position: absolute;
   z-index: 20;
-  right: -1%;
-  bottom: 2%;
-  width: 23%;
+  right: 2.5%;
+  bottom: 3.5%;
+  width: 21%;
   aspect-ratio: 390 / 844;
   overflow: hidden;
   border: 5px solid rgb(45, 42, 41);
