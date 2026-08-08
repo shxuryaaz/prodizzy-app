@@ -177,7 +177,6 @@ export default function Landing() {
           <Link href="/login">Sign in</Link>
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>
-          <Link href="/contact">Contact</Link>
         </nav>
       </footer>
     </div>

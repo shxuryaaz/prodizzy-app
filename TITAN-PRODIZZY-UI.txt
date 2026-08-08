@@ -98,7 +98,7 @@ Done when:
 
 TITAN-104: Review desk rebuild
 Owner: [Frontend]
-Status: Todo
+Status: Done
 Depends on: TITAN-103
 Work:
 - Apply the type scale. Cut row height to 56 px. Fix selection contrast.
@@ -109,7 +109,7 @@ Done when:
 
 TITAN-105: Landing page rebuild
 Owner: [Frontend]
-Status: Todo
+Status: Done
 Depends on: TITAN-103
 Work:
 - Build src/app/page.tsx as a real page using the tokens and the score bar.
@@ -121,7 +121,7 @@ Done when:
 
 TITAN-106: README + run guide
 Owner: [Docs]
-Status: Todo
+Status: Done
 Depends on: everything above passing QA
 Work:
 - Rewrite the README for someone who has never seen the project.
@@ -162,7 +162,7 @@ presentation change, not a scoring change.
 row size. If it collapses into one stripe at 56 px the whole argument is gone
 and we are back to a coloured badge with extra steps.
 
-[User] Pending approval.
+[User] Approved. Added two constraints: keep it lazy, and it must not read as AI generated.
 
 WORK LOG
 
@@ -190,3 +190,48 @@ rubric wants 80. Fixture was wrong, not the weights. Three tests pass now.
 
 [QA] The drift test is the useful one. If anyone edits a weight in scoring.ts
 the bar starts lying about the model and this fails.
+
+[Frontend] TITAN-104 done. QA, before you start: the desk was carrying its own
+warm oklch palette on .review-shell, so my token swap in 102 did nothing here.
+Both point at one set now. Row is 78px to 56px, selection is a moved left edge
+instead of pink on pink, and the queue shows the bar plus the number.
+
+[Frontend] Also corrected the plan: rows were 78px, not the 166px I claimed.
+That number came off the 2x marketing screenshot, not the CSS. Real gain is
+about 10 rows to 13 on a 900px viewport, not 16. Smaller win than promised.
+
+[QA] Caught the row height thing too, fine, you got there first. Bigger one:
+/contact is a redirect stub that dumps you straight into onboarding, and you
+put a footer link labelled Contact on it. That is a lie to anyone who clicks.
+
+[Frontend] Removed it. Footer is Sign in, Privacy, Terms. Left the redirect in
+place for anything already pointing at the old URL.
+
+[Frontend] TITAN-105 done. / is src/app/page.tsx and prerenders as static, so
+nothing rewrites the DOM at runtime any more. Deleted route.ts, framer.html,
+and the orphaned Framer js and fonts directories. public went 2.9MB to 608K.
+
+[Frontend] Two things I did not plan for. The logo was a 500x500 file with the
+wordmark floating in transparent padding, so every caller squashed it. Cropped
+it to 424x127 and repointed all five. And --font-head was set to "Geist" with
+an @font-face that nothing used, so the whole app was rendering system fallback.
+Loaded Archivo and Azeret Mono properly.
+
+[QA] Checked the live page, not the theory. Fonts resolve to Archivo and Azeret
+Mono. Red appears on exactly two elements on the whole page, both CTAs. Largest
+vertical gap is 137px and it is section rhythm, against 376px of collapsed hole
+before. Page height 5281px to 2271px.
+
+[QA] Mobile is the weak spot in my evidence. The extension cannot resize the
+rendered viewport and the app blocks framing, so I simulated the breakpoint at
+390px instead of using a real one. Zero horizontal overflow, hero and steps
+stack, both score groups still separable. Someone should still open it on a
+actual phone before this goes to production.
+
+[Docs] TITAN-106 done. Ran npm ci from clean, then npm run dev, then hit every
+route. All 200 except /contact which is the redirect QA just flagged. Did not
+run the two vercel commands, they need an interactive login I do not have.
+
+[Reviewer] The split survived contact with reality, which was the thing I was
+worried about. Elena at 55 and Jon at 79 read as different shapes, not just
+different numbers. Approved.
