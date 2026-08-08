@@ -287,9 +287,12 @@ img[src*="/product-dashboard.png"] {
    the reveal. These two selectors exist in the exported markup, so the product
    shot is static from first paint. Re-exporting from Framer will change them. */
 [data-framer-appear-id="1b0p8xa"],
-.framer-1b0p8xa {
+.framer-1b0p8xa,
+.framer-1l5020b,
+.framer-gbs476 {
   opacity: 1 !important;
   transform: none !important;
+  filter: none !important;
   animation: none !important;
   transition: none !important;
 }
