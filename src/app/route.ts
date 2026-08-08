@@ -283,19 +283,6 @@ img[src*="/product-dashboard.png"] {
   background: rgb(250, 249, 248);
   filter: none !important;
 }
-/* The helper classes below are added by JS, which is a frame too late to stop
-   the reveal. These two selectors exist in the exported markup, so the product
-   shot is static from first paint. Re-exporting from Framer will change them. */
-[data-framer-appear-id="1b0p8xa"],
-.framer-1b0p8xa,
-.framer-1l5020b,
-.framer-gbs476 {
-  opacity: 1 !important;
-  transform: none !important;
-  filter: none !important;
-  animation: none !important;
-  transition: none !important;
-}
 .prodizzy-dashboard-wrapper,
 .prodizzy-desktop-stage,
 .prodizzy-product-frame {
@@ -311,9 +298,13 @@ img[src*="/product-dashboard.png"] {
 }
 /* Frame takes the screenshot's real aspect so the whole app is visible,
    the way the Agilow hero shows a complete product shot. */
+/* No aspect-ratio. The parent constrains height, so a ratio here made width and
+   height chase each other and the shot oscillated by 40px on a loop. */
 .prodizzy-product-frame {
-  aspect-ratio: 1760 / 1280;
-  height: auto !important;
+  /* The template toggles this frame between two widths 40px apart, which is the
+     shot jittering. Pin it to the stage so there is nothing left to toggle. */
+  width: 100% !important;
+  max-width: none !important;
   overflow: hidden !important;
   border: 1px solid rgba(61, 61, 61, .14);
   border-radius: 16px !important;
