@@ -10,6 +10,7 @@ import {
 } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { ScoreBar } from '@/components/score-bar'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 
@@ -143,6 +144,13 @@ function matchTier(total: number | null) {
   if (total >= 70) return 'Strong match'
   if (total >= 40) return 'Possible match'
   return ''
+}
+
+function matchTone(total: number | null) {
+  if (total === null) return 'unranked'
+  if (total >= 70) return 'strong'
+  if (total >= 40) return 'possible'
+  return 'low'
 }
 
 function relativeTime(value: string) {
@@ -663,11 +671,15 @@ function Dashboard() {
     .toUpperCase()
     .slice(0, 2) || 'P'
 
+  // The list already arrives ranked, so the first unread row is the highest
+  // ranked thing still waiting on you. It is the only row allowed to go red.
+  const nextUpId = items.find(item => !item.read_at)?.id
+
   return (
     <main className={`review-shell${isMobile && selectedId ? ' mobile-detail' : ''}`}>
       <header className="review-appbar">
         <Link href="/" className="review-brand" aria-label="Prodizzy home">
-          <Image src="/bgremovedlogo.png" alt="" width={112} height={32} />
+          <Image src="/logo.png" alt="" width={107} height={32} />
         </Link>
         <nav className="review-primary-nav" aria-label="Workspace">
           <button
@@ -799,7 +811,10 @@ function Dashboard() {
                     onClick={() => selectItem(item.id)}
                     aria-current={selectedId === item.id ? 'true' : undefined}
                   >
-                    <span className={`review-unread${item.read_at ? '' : ' active'}`} aria-hidden="true" />
+                    <span
+                      className={`review-unread${item.read_at ? '' : ' active'}${item.id === nextUpId ? ' next' : ''}`}
+                      aria-hidden="true"
+                    />
                     <span className="review-row-main">
                       <span className="review-row-title">
                         <strong>{item.name}</strong>
@@ -808,9 +823,14 @@ function Dashboard() {
                       <span className="review-row-request">{item.category} · {item.why}</span>
                     </span>
                     <span className="review-row-side">
-                      <time dateTime={item.created_at} title={formatExact(item.created_at)}>{relativeTime(item.created_at)}</time>
-                      {matchTier(total) && <span>{matchTier(total)}</span>}
-                      {item.note_count > 0 && <small>{item.note_count} note{item.note_count === 1 ? '' : 's'}</small>}
+                      <span className="review-row-meta">
+                        {item.note_count > 0 && <small>{item.note_count} note{item.note_count === 1 ? '' : 's'}</small>}
+                        <time dateTime={item.created_at} title={formatExact(item.created_at)}>{relativeTime(item.created_at)}</time>
+                        <span className={`review-row-total${total === null ? ' unranked' : ''}`}>
+                          {total === null ? '--' : total}
+                        </span>
+                      </span>
+                      <ScoreBar components={item.score_components} total={total} />
                     </span>
                     <span className="sr-only">
                       {item.read_at ? 'Read' : 'Unread'}, {item.status}
@@ -853,19 +873,21 @@ function Dashboard() {
                     <h1>{detail.submission.name}</h1>
                     <span>{detail.submission.company}</span>
                   </div>
-                  <span className="review-state">{detail.submission.status === 'new' ? 'New' : detail.submission.status === 'reviewing' ? 'In progress' : detail.submission.status}</span>
+                  <span className={`review-state ${detail.submission.status}`}>
+                    {detail.submission.status === 'new' ? 'New' : detail.submission.status === 'reviewing' ? 'In progress' : detail.submission.status}
+                  </span>
                 </header>
 
                 {(detail.submission.linkedin || detail.submission.website) && (
                   <div className="review-contact-links">
                     {detail.submission.linkedin && (
                       <a href={detail.submission.linkedin.includes('://') ? detail.submission.linkedin : `https://${detail.submission.linkedin}`} target="_blank" rel="noreferrer">
-                        LinkedIn <span aria-hidden="true">↗</span>
+                        <LinkedInIcon /> LinkedIn
                       </a>
                     )}
                     {detail.submission.website && (
                       <a href={detail.submission.website.includes('://') ? detail.submission.website : `https://${detail.submission.website}`} target="_blank" rel="noreferrer">
-                        Website <span aria-hidden="true">↗</span>
+                        <GlobeIcon /> Website
                       </a>
                     )}
                   </div>
@@ -894,7 +916,9 @@ function Dashboard() {
                     <details open={rankOpen} onToggle={event => setRankOpen(event.currentTarget.open)}>
                       <summary>
                         <span>
-                          <strong>{matchTier(detail.score.overridden_total ?? detail.score.total) || 'Low match'}</strong>
+                          <strong className={`review-match review-match-${matchTone(detail.score.overridden_total ?? detail.score.total)}`}>
+                            {matchTier(detail.score.overridden_total ?? detail.score.total) || 'Low match'}
+                          </strong>
                           <small>{CATEGORY_PRIORITY[detail.submission.category] || 'No mapped priority'} · {detail.score.reasons.length} reasons</small>
                         </span>
                         <span>Why ranked here</span>
@@ -910,14 +934,11 @@ function Dashboard() {
                             <strong>{detail.score.overridden_total} / 100</strong>
                           </div>
                         )}
-                        <div className="review-score-components">
-                          {Object.entries(detail.score.components).map(([label, value]) => (
-                            <div key={label}>
-                              <span>{label.replace(/([A-Z])/g, ' $1')}</span>
-                              <strong>{value}</strong>
-                            </div>
-                          ))}
-                        </div>
+                        <ScoreBar
+                          components={detail.score.components}
+                          total={detail.score.overridden_total ?? detail.score.total}
+                          size="detail"
+                        />
                         <ul>{detail.score.reasons.map(reason => <li key={reason}>{reason}</li>)}</ul>
                         {detail.score.override_reason && <p>Founder note: {detail.score.override_reason}</p>}
                         <button className="review-text-action" onClick={() => setAdjustOpen(current => !current)}>
@@ -1168,6 +1189,23 @@ function SearchIcon() {
     <svg width="15" height="15" viewBox="0 0 15 15" fill="none" aria-hidden="true">
       <circle cx="6.5" cy="6.5" r="4.5" stroke="currentColor" strokeWidth="1.4" />
       <path d="M10 10L13.2 13.2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function LinkedInIcon() {
+  return (
+    <svg className="review-linkedin-icon" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="currentColor" d="M6.5 8.25H3V21h3.5V8.25ZM4.75 3A2.03 2.03 0 1 0 4.75 7.06 2.03 2.03 0 0 0 4.75 3ZM21 13.7c0-3.84-2.05-5.63-4.78-5.63a4.13 4.13 0 0 0-3.72 2.04V8.25H9V21h3.5v-6.32c0-1.67.32-3.29 2.39-3.29 2.04 0 2.06 1.91 2.06 3.4V21H21v-7.3Z" />
+    </svg>
+  )
+}
+
+function GlobeIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M3.8 12h16.4M12 3.5c2.1 2.32 3.2 5.15 3.2 8.5s-1.1 6.18-3.2 8.5c-2.1-2.32-3.2-5.15-3.2-8.5S9.9 5.82 12 3.5Z" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
     </svg>
   )
 }

@@ -1,32 +1,38 @@
 /* ── FONTS ───────────────────────────────────── */
-@font-face { font-family:"Geist"; src:url("/fonts/geist-500.woff2") format("woff2"); font-display:swap; font-style:normal; font-weight:500 }
-@font-face { font-family:"Geist"; src:url("/fonts/geist-700.woff2") format("woff2"); font-display:swap; font-style:normal; font-weight:700 }
-@font-face { font-family:"Inter"; src:url("/fonts/inter-400.woff2") format("woff2"); font-display:swap; font-style:normal; font-weight:400 }
-@font-face { font-family:"Inter"; src:url("/fonts/inter-500.woff2") format("woff2"); font-display:swap; font-style:normal; font-weight:500 }
-@font-face { font-family:"Inter"; src:url("/fonts/inter-600.woff2") format("woff2"); font-display:swap; font-style:normal; font-weight:600 }
-@font-face { font-family:"Inter"; src:url("/fonts/inter-700.woff2") format("woff2"); font-display:swap; font-style:normal; font-weight:700 }
 
 /* ── TOKENS ──────────────────────────────────── */
 :root {
-  --bg:           rgb(245,245,245);
-  --surface:      rgb(250,250,250);
-  --white:        rgb(255,255,255);
-  --text:         rgb(61,61,61);
-  --text-60:      rgba(61,61,61,.60);
-  --text-40:      rgba(61,61,61,.40);
-  --text-25:      rgba(61,61,61,.25);
-  --border-ghost: rgba(61,61,61,.05);
-  --border-soft:  rgba(61,61,61,.12);
-  --border-vis:   rgb(209,213,219);
-  --shadow-xs:    0px 1px 3px rgba(0,0,0,.04);
-  --shadow-sm:    0px 2px 8px rgba(0,0,0,.04);
-  --shadow-md:    0px 4px 20px rgba(0,0,0,.07);
-  --r-sm: 8px; --r: 12px; --r-lg: 16px; --r-pill: 100px;
-  --red: #E8382A; --red-dark: #C42E1F; --red-soft: rgba(232,56,42,.07);
-  --green: #16A34A; --green-bg: rgba(22,163,74,.08);
-  --orange: #D97706;
-  --font-head: "Geist","Geist Placeholder",sans-serif;
-  --font-body: "Inter","Inter Placeholder",sans-serif;
+  /* Ground is cool, not cream. Vermilion is rationed: it marks the one item
+     that needs a decision now, and the primary action. Nothing decorative. */
+  --bg:           #F4F5F7;
+  --surface:      #FBFBFC;
+  --white:        #FFFFFF;
+  --text:         #16181D;
+  --text-60:      #656B76;
+  --text-40:      #9AA1AD;
+  --text-25:      #C3C8D0;
+  --border-ghost: rgba(22,24,29,.04);
+  --border-soft:  #E4E6EB;
+  --border-vis:   #CDD1D9;
+  --shadow-xs:    0px 1px 2px rgba(22,24,29,.05);
+  --shadow-sm:    0px 2px 6px rgba(22,24,29,.05);
+  --shadow-md:    0px 8px 24px rgba(22,24,29,.08);
+  --r-sm: 6px; --r: 10px; --r-lg: 14px; --r-pill: 100px;
+  --red: #D8341F; --red-dark: #B22815; --red-soft: rgba(216,52,31,.06);
+  /* Earned score. Deep and calm, because a match is a fact, not a celebration. */
+  --green: #2F6F5B; --green-bg: rgba(47,111,91,.09);
+  --orange: #B4690E;
+
+  /* Type. One grotesque for reading, one mono for anything the rubric computed. */
+  --font-head: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+  --font-data: var(--font-mono), ui-monospace, "SF Mono", Menlo, monospace;
+
+  --t-display: 44px;
+  --t-title:   22px;
+  --t-body:    15px;
+  --t-row:     13.5px;
+  --t-label:   11.5px;
 }
 
 /* ── RESET ───────────────────────────────────── */
@@ -596,41 +602,46 @@ kbd { padding:2px 7px; background:var(--surface); border:1px solid var(--border-
   min-height:100vh; display:grid; place-items:center; background:#f7f7f5;
   color:#737373; font:500 13px var(--font-body);
 }
+/* The desk used to carry its own warm oklch palette, which is why re-skinning
+   :root did nothing here. These now point at the one token set. */
 .review-shell {
-  min-height:100vh; background:#f7f7f5; color:#242424;
-  --review-border:#e8e8e5; --review-muted:#737373; --review-faint:#a3a3a3;
-  --review-panel:#fff; --review-canvas:#f7f7f5; --review-accent:#e8382a;
+  min-height:100vh; background:var(--bg); color:var(--text);
+  --review-border:var(--border-soft); --review-muted:var(--text-60); --review-faint:var(--text-40);
+  --review-panel:var(--white); --review-canvas:var(--bg);
+  --review-accent:var(--red); --review-selected:#ECEEF2;
+  --review-ink:var(--text); --review-green:var(--green);
 }
 .review-appbar {
-  position:sticky; top:0; z-index:300; height:52px; padding:0 max(18px,calc((100vw - 1280px)/2));
+  position:sticky; top:0; z-index:300; height:60px; padding:0 max(20px,calc((100vw - 1360px)/2));
   display:grid; grid-template-columns:1fr auto 1fr; align-items:center;
-  border-bottom:1px solid var(--review-border); background:rgba(255,255,255,.96);
-  backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--review-border); background:oklch(99% .004 28);
 }
 .review-brand { display:flex; width:max-content; align-items:center; }
-.review-brand img { display:block; width:112px; height:32px; object-fit:cover; object-position:center 48%; }
-.review-primary-nav { display:flex; align-items:center; gap:4px; }
+.review-brand img { display:block; width:108px; height:32px; object-fit:cover; object-position:center 48%; }
+.review-primary-nav { display:flex; align-items:center; gap:8px; }
 .review-primary-nav button {
-  min-height:32px; padding:0 11px; border:0; border-radius:6px; background:transparent;
+  min-height:34px; padding:0 12px; border:1px solid transparent; border-radius:7px; background:transparent;
   color:var(--review-muted); font-size:12px; font-weight:600; cursor:pointer;
 }
-.review-primary-nav button.active { background:#f3f3f1; color:#242424; }
+.review-primary-nav button.active {
+  border-color:var(--review-border); background:var(--review-canvas); color:var(--review-ink);
+}
 .review-primary-nav span { margin-left:4px; color:var(--review-accent); font-size:10px; }
 .review-app-actions { justify-self:end; display:flex; align-items:center; gap:12px; }
 .review-icon-button {
-  width:32px; height:32px; display:grid; place-items:center; border:0; border-radius:6px;
+  width:34px; height:34px; display:grid; place-items:center; border:1px solid transparent; border-radius:7px;
   background:transparent; color:var(--review-muted); cursor:pointer;
 }
-.review-icon-button:hover { background:#f3f3f1; color:#242424; }
+.review-icon-button:hover { border-color:var(--review-border); background:var(--review-canvas); color:var(--review-ink); }
 .review-public-link { color:var(--review-muted); font-size:11px; font-weight:600; }
-.review-public-link:hover { color:#242424; }
+.review-public-link:hover { color:var(--review-ink); }
 .review-avatar {
-  width:30px; height:30px; display:grid; place-items:center; border-radius:50%;
-  background:var(--review-accent); color:#fff; font-size:10px; font-weight:700;
+  width:32px; height:32px; display:grid; place-items:center; border-radius:50%;
+  background:var(--review-accent); color:oklch(99% .004 28); font-size:10px; font-weight:700;
 }
 .review-workspace {
-  width:min(1280px,100%); height:calc(100dvh - 52px); margin:0 auto;
-  display:grid; grid-template-columns:372px minmax(0,1fr);
+  width:min(1360px,100%); height:calc(100dvh - 60px); margin:0 auto;
+  display:grid; grid-template-columns:400px minmax(0,1fr);
   border-left:1px solid var(--review-border); border-right:1px solid var(--review-border);
   background:var(--review-panel);
 }
@@ -639,15 +650,17 @@ kbd { padding:2px 7px; background:var(--surface); border:1px solid var(--border-
   border-right:1px solid var(--review-border); background:var(--review-canvas);
 }
 .review-toolbar {
-  position:relative; min-height:56px; padding:0 12px; display:flex; align-items:center;
+  position:relative; min-height:64px; padding:0 16px; display:flex; align-items:center;
   justify-content:space-between; border-bottom:1px solid var(--review-border);
 }
-.review-lanes { display:flex; align-items:center; gap:4px; }
+.review-lanes { display:flex; align-items:center; gap:8px; }
 .review-lanes button,.review-filter-button {
-  height:30px; padding:0 10px; border:0; border-radius:6px; background:transparent;
+  height:34px; padding:0 11px; border:1px solid transparent; border-radius:7px; background:transparent;
   color:var(--review-muted); font-size:11px; font-weight:600; cursor:pointer;
 }
-.review-lanes button.active { background:#fff; color:#242424; border:1px solid var(--review-border); }
+.review-lanes button.active {
+  background:var(--review-panel); color:var(--review-ink); border-color:var(--review-border);
+}
 .review-filter-button.active { color:var(--review-accent); }
 .review-filter-popover {
   position:absolute; z-index:30; top:46px; right:10px; width:220px; padding:14px;
@@ -682,30 +695,58 @@ kbd { padding:2px 7px; background:var(--surface); border:1px solid var(--border-
 }
 .review-list { flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; }
 .review-row {
-  position:relative; width:100%; min-height:70px; padding:10px 12px;
-  display:grid; grid-template-columns:8px minmax(0,1fr) 76px; gap:8px; align-items:start;
+  position:relative; width:100%; min-height:56px; padding:8px 14px 8px 12px;
+  display:grid; grid-template-columns:6px minmax(0,1fr) 148px; gap:10px; align-items:center;
   border:0; border-bottom:1px solid var(--review-border); background:transparent;
-  color:#242424; text-align:left; cursor:pointer;
+  color:var(--review-ink); text-align:left; cursor:pointer; transition:background .12s ease;
 }
-.review-row::before {
-  content:""; position:absolute; inset:8px auto 8px 0; width:2px; background:transparent;
+.review-row:hover { background:var(--bg); }
+/* Selection reads as a moved edge, not a wash of colour. The old pink-on-pink
+   was almost invisible against the list background. */
+.review-row.selected { z-index:1; background:var(--review-selected); }
+.review-row.selected::before {
+  content:""; position:absolute; inset:0 auto 0 0; width:2px; background:var(--review-ink);
 }
-.review-row:hover { background:#fafaf8; }
-.review-row.selected { background:#fff; }
-.review-row.selected::before { background:var(--review-accent); }
-.review-unread { width:6px; height:6px; margin-top:6px; border-radius:50%; background:transparent; }
-.review-unread.active { background:var(--review-accent); }
-.review-row-main { min-width:0; display:flex; flex-direction:column; gap:4px; }
+.review-row:focus-visible { outline:2px solid var(--review-ink); outline-offset:-2px; }
+
+/* Grey means unread. Red means this is the highest ranked thing you have not
+   dealt with. Exactly one row per queue may wear it. */
+.review-unread { width:6px; height:6px; border-radius:50%; background:transparent; }
+.review-unread.active { background:var(--review-faint); }
+.review-unread.next { background:var(--review-accent); }
+
+.review-row-main { min-width:0; display:flex; flex-direction:column; gap:3px; }
 .review-row-title { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
-.review-row-title strong { font-family:var(--font-head); font-size:13px; font-weight:600; }
-.review-row-title span { color:var(--review-muted); font-size:11px; }
+.review-row-title strong {
+  font-family:var(--font-head); font-size:var(--t-row); font-weight:600; letter-spacing:-.01em;
+}
+.review-row-title span { color:var(--review-muted); font-size:var(--t-label); }
 .review-row-request {
   display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;
-  color:var(--review-muted); font-size:11px; font-weight:500;
+  color:var(--review-muted); font-size:var(--t-label); font-weight:400;
 }
-.review-row-side { display:flex; flex-direction:column; align-items:flex-end; gap:3px; }
-.review-row-side time,.review-row-side small { color:var(--review-faint); font-size:10px; font-style:normal; }
-.review-row-side>span { color:#555852; font-size:10px; font-weight:700; }
+.review-row-side { display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
+.review-row-meta { display:flex; align-items:baseline; gap:8px; }
+.review-row-side time,.review-row-side small {
+  color:var(--review-faint); font-family:var(--font-data); font-size:var(--t-label);
+  font-style:normal; font-variant-numeric:tabular-nums;
+}
+.review-row-total {
+  color:var(--review-ink); font-family:var(--font-data); font-size:var(--t-row);
+  font-weight:500; font-variant-numeric:tabular-nums; letter-spacing:-.02em;
+}
+.review-row-total.unranked { color:var(--review-faint); }
+
+/* Still used by the detail pane, where there is room to name the band in words. */
+.review-match {
+  width:max-content; display:inline-flex; align-items:center; gap:6px; color:var(--review-muted);
+  font-size:var(--t-label); font-weight:600; letter-spacing:.02em; white-space:nowrap;
+}
+.review-match::before { content:""; width:6px; height:6px; border-radius:50%; background:currentColor; }
+.review-match-strong { color:var(--review-green); }
+.review-match-possible { color:var(--orange); }
+.review-match-low { color:var(--review-muted); }
+.review-match-unranked { color:var(--review-faint); }
 .review-load-more {
   display:block; min-height:36px; margin:12px auto; padding:0 14px; border:1px solid var(--review-border);
   border-radius:6px; background:#fff; color:var(--review-muted); font-size:11px; cursor:pointer;
@@ -713,7 +754,7 @@ kbd { padding:2px 7px; background:var(--surface); border:1px solid var(--border-
 .review-empty { padding:54px 28px; text-align:center; }
 .review-empty h2 { font:500 18px var(--font-head); }
 .review-empty p { margin-top:7px; color:var(--review-muted); font-size:12px; line-height:1.6; }
-.review-detail { min-width:0; min-height:0; overflow:auto; background:#fff; overscroll-behavior:contain; }
+.review-detail { min-width:0; min-height:0; overflow:auto; background:var(--review-panel); overscroll-behavior:contain; }
 .review-mobile-back { display:none; }
 .review-detail-state {
   min-height:100%; padding:40px; display:flex; flex-direction:column; align-items:center;
@@ -726,33 +767,39 @@ kbd { padding:2px 7px; background:var(--surface); border:1px solid var(--border-
   border-radius:6px; background:#fff; color:#242424; font-size:11px; cursor:pointer;
 }
 .review-dossier {
-  position:relative; width:min(720px,100%); min-height:100%; margin:0 auto; padding:32px 40px 94px;
+  position:relative; width:min(780px,100%); min-height:100%; margin:0 auto; padding:44px 48px 104px;
 }
 .review-identity { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; }
 .review-identity p {
   color:var(--review-muted); font-size:11px; font-weight:600; text-transform:capitalize;
 }
 .review-identity h1 {
-  margin-top:5px; color:#242424; font-family:var(--font-head); font-size:24px;
-  font-weight:500; line-height:1.15; letter-spacing:-.5px;
+  margin-top:6px; color:var(--review-ink); font-family:var(--font-head); font-size:30px;
+  font-weight:700; line-height:1.1; letter-spacing:-.8px;
 }
 .review-identity>div>span { color:var(--review-muted); font-size:12px; }
 .review-state {
-  padding:4px 8px; border-radius:5px; background:#f3f3f1; color:#666963;
+  padding:5px 9px; border-radius:999px; background:var(--review-canvas); color:var(--review-muted);
   font-size:10px; font-weight:700; text-transform:capitalize;
 }
-.review-contact-links { display:flex; gap:8px; margin-top:16px; }
+.review-state.new { background:oklch(95% .035 29); color:oklch(48% .16 29); }
+.review-state.reviewing { background:oklch(95% .03 245); color:oklch(45% .12 245); }
+.review-contact-links { display:flex; gap:8px; margin-top:20px; }
 .review-contact-links a {
-  min-height:30px; padding:0 9px; display:inline-flex; align-items:center; gap:4px;
-  border:1px solid var(--review-border); border-radius:6px; color:#555852; font-size:11px; font-weight:600;
+  min-height:34px; padding:0 11px; display:inline-flex; align-items:center; gap:7px;
+  border:1px solid var(--review-border); border-radius:7px; color:var(--review-ink); font-size:11px; font-weight:600;
 }
-.review-source { margin-top:28px; display:flex; flex-direction:column; gap:22px; }
+.review-contact-links a:hover { border-color:oklch(78% .025 28); background:var(--review-canvas); }
+.review-linkedin-icon { color:#0a66c2; }
+.review-source { margin-top:36px; display:flex; flex-direction:column; gap:28px; }
 .review-source h2 {
   color:#777a74; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.5px;
 }
-.review-source>div>p { margin-top:6px; color:#30322e; font-size:15px; font-weight:400; line-height:1.65; }
+.review-source>div>p {
+  max-width:68ch; margin-top:8px; color:oklch(31% .018 28); font-size:15px; font-weight:400; line-height:1.65;
+}
 .review-priority-context {
-  padding:14px 16px; border-left:2px solid var(--review-accent); background:#fafaf8;
+  padding:16px 18px; border:1px solid oklch(89% .035 29); border-radius:9px; background:var(--review-selected);
 }
 .review-priority-context span { color:var(--review-muted); font-size:10px; font-weight:700; text-transform:uppercase; }
 .review-priority-context strong { display:block; margin-top:2px; font-size:13px; }
@@ -795,7 +842,9 @@ kbd { padding:2px 7px; background:var(--surface); border:1px solid var(--border-
 }
 .review-boundary { margin-top:10px; color:var(--review-muted); font-size:10px; }
 .review-notes h2,.review-history h2 { font:600 12px var(--font-head); }
-.review-notes>div { margin-top:8px; padding:9px 11px; border-left:2px solid #d7d7d3; background:#fafaf8; }
+.review-notes>div {
+  margin-top:8px; padding:10px 12px; border:1px solid var(--review-border); border-radius:7px; background:var(--review-canvas);
+}
 .review-notes>div p { color:#30322e; }
 .review-notes time,.review-history time { color:var(--review-muted); font-size:10px; }
 .review-notes label { display:block; margin-top:14px; }
@@ -812,17 +861,16 @@ kbd { padding:2px 7px; background:var(--surface); border:1px solid var(--border-
   border-radius:6px; background:#fff; color:#242424; font-size:11px; font-weight:700; cursor:pointer;
 }
 .review-decision-bar {
-  position:absolute; z-index:20; left:40px; right:40px; bottom:0; min-height:64px;
+  position:absolute; z-index:20; left:48px; right:48px; bottom:0; min-height:72px;
   display:flex; align-items:center; justify-content:flex-end; gap:8px;
-  border-top:1px solid var(--review-border); background:rgba(255,255,255,.96);
-  backdrop-filter:blur(10px);
+  border-top:1px solid var(--review-border); background:var(--review-panel);
 }
 .review-decision-bar button {
-  min-width:108px; height:36px; border-radius:6px; font-size:11px; font-weight:700; cursor:pointer;
+  min-width:112px; height:38px; border-radius:7px; font-size:11px; font-weight:700; cursor:pointer;
 }
 .review-decision-bar button:disabled { opacity:.45; cursor:not-allowed; }
-.review-pass { border:1px solid #d4d4d0; background:#fff; color:#555852; }
-.review-pursue { border:1px solid #242424; background:#242424; color:#fff; }
+.review-pass { border:1px solid var(--review-border); background:var(--review-panel); color:var(--review-muted); }
+.review-pursue { border:1px solid var(--review-accent); background:var(--review-accent); color:oklch(99% .004 28); }
 .review-decision-bar kbd {
   margin-left:5px; padding:1px 5px; border:0; background:rgba(255,255,255,.12);
   color:inherit; font-size:9px; box-shadow:none;
@@ -1144,4 +1192,211 @@ kbd { padding:2px 7px; background:var(--surface); border:1px solid var(--border-
   .ib-canvas { padding:28px 20px 80px; }
   .suc-canvas { padding:80px 20px; justify-content:flex-start; }
   .pub-nav,.ib-nav { padding:14px 20px; }
+}
+
+/* Score bar. One component, two sizes, used in the queue and the detail pane.
+   The gap between the two groups is load-bearing: it is what stops fit and
+   paperwork reading as the same kind of signal. Keep it at or above 6px. */
+.scorebar {
+  display: flex;
+  gap: 7px;
+  align-items: flex-start;
+  width: 100%;
+}
+.scorebar-group { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.scorebar-track {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.scorebar-seg {
+  min-width: 0;
+  background: var(--border-soft);
+  border-radius: 1px;
+  overflow: hidden;
+}
+.scorebar-fill {
+  display: block;
+  height: 100%;
+  background: var(--green);
+  border-radius: 1px;
+}
+.scorebar-row { max-width: 132px; }
+.scorebar-detail .scorebar-track { height: 10px; border-radius: 3px; }
+.scorebar-legend {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--font-data);
+  font-size: var(--t-label);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--text-60);
+}
+.scorebar-count { color: var(--text); font-variant-numeric: tabular-nums; }
+.scorebar-empty {
+  display: block;
+  width: 132px;
+  height: 6px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(
+    90deg, var(--border-soft) 0 3px, transparent 3px 6px
+  );
+}
+
+/* ============================================================
+   Landing page. Left aligned and asymmetric on purpose: the old
+   Framer page centred everything, which is what made it read as a
+   template. Red appears twice on the whole page, on the two CTAs.
+   ============================================================ */
+.lp {
+  --lp-gutter: max(24px, calc((100vw - 1120px) / 2));
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--t-body);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+.lp h1, .lp h2, .lp h3 { font-family: var(--font-head); font-weight: 600; letter-spacing: -.03em; }
+.lp a { color: inherit; text-decoration: none; }
+.lp a:focus-visible, .lp button:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; border-radius: 2px; }
+
+.lp-nav {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: center; gap: 32px;
+  padding: 14px var(--lp-gutter);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border-soft);
+}
+.lp-nav nav { display: flex; gap: 24px; margin-right: auto; }
+.lp-nav nav a { color: var(--text-60); font-size: var(--t-row); }
+.lp-nav nav a:hover { color: var(--text); }
+.lp-mark { display: flex; }
+.lp-signin { font-size: var(--t-row); font-weight: 500; }
+
+/* Hero: 7/5 split, copy left. Not a headline floating over a screenshot. */
+.lp-hero {
+  display: grid; grid-template-columns: 7fr 5fr; gap: 56px; align-items: center;
+  padding: 88px var(--lp-gutter) 96px;
+}
+.lp-hero h1 {
+  max-width: 15ch;
+  margin: 0 0 20px;
+  font-size: clamp(34px, 4.6vw, 54px);
+  line-height: 1.04;
+  text-wrap: balance;
+}
+.lp-lede { max-width: 46ch; margin: 0; color: var(--text-60); font-size: 16px; }
+.lp-actions { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-top: 32px; }
+.lp-cta {
+  padding: 11px 20px; border-radius: var(--r-sm);
+  background: var(--red); color: #fff;
+  font-size: var(--t-row); font-weight: 600;
+}
+.lp-cta:hover { background: var(--red-dark); }
+.lp-note { color: var(--text-40); font-size: var(--t-label); }
+
+.lp-card {
+  padding: 20px; border: 1px solid var(--border-soft); border-radius: var(--r);
+  background: var(--white); box-shadow: var(--shadow-md);
+}
+.lp-card-head { display: flex; justify-content: space-between; align-items: center; }
+.lp-tag {
+  font-family: var(--font-data); font-size: var(--t-label);
+  letter-spacing: .08em; text-transform: uppercase; color: var(--text-60);
+}
+.lp-age { font-family: var(--font-data); font-size: var(--t-label); color: var(--text-40); }
+.lp-card-name { margin: 10px 0 0; font-size: var(--t-title); }
+.lp-card-name span { color: var(--text-40); font-weight: 400; }
+.lp-card-quote {
+  margin: 12px 0 20px; padding-left: 12px;
+  border-left: 2px solid var(--border-soft);
+  color: var(--text-60); font-size: var(--t-row);
+}
+.lp-card-score { display: flex; align-items: flex-end; gap: 16px; }
+.lp-card-total { display: flex; align-items: baseline; gap: 4px; font-family: var(--font-data); }
+.lp-card-total span { font-size: 30px; font-weight: 500; letter-spacing: -.04em; }
+.lp-card-total small { color: var(--text-40); font-size: var(--t-label); }
+.lp-card-reasons { margin: 16px 0 0; padding: 14px 0 0; border-top: 1px solid var(--border-soft); list-style: none; }
+.lp-card-reasons li { color: var(--text-60); font-size: var(--t-row); }
+.lp-card-reasons li + li { margin-top: 4px; }
+
+.lp-section { padding: 0 var(--lp-gutter) 96px; }
+.lp-section-head { max-width: 58ch; margin-bottom: 36px; }
+.lp-section-head h2 { margin: 0 0 12px; font-size: clamp(24px, 2.8vw, 32px); line-height: 1.12; }
+.lp-section-head p { margin: 0; color: var(--text-60); }
+.lp-caption { max-width: 62ch; margin: 24px 0 0; color: var(--text-40); font-size: var(--t-row); }
+.lp-caption code { font-family: var(--font-data); color: var(--text-60); }
+
+.lp-queue { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--border-soft); }
+.lp-queue li {
+  display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  padding: 14px 0; border-bottom: 1px solid var(--border-soft);
+}
+.lp-queue-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lp-queue-who strong { font-size: var(--t-row); font-weight: 600; }
+.lp-queue-who span { color: var(--text-40); font-size: var(--t-label); }
+.lp-queue-score { display: flex; align-items: center; gap: 16px; }
+.lp-queue-age { font-family: var(--font-data); font-size: var(--t-label); color: var(--text-40); }
+.lp-queue-total {
+  min-width: 3ch; font-family: var(--font-data); font-size: var(--t-row);
+  font-variant-numeric: tabular-nums; text-align: right;
+}
+.lp-queue .scorebar { width: 168px; }
+
+.lp-rubric { margin: 0; display: grid; gap: 1px; background: var(--border-soft); border: 1px solid var(--border-soft); border-radius: var(--r-sm); overflow: hidden; }
+.lp-rubric > div { display: grid; grid-template-columns: 200px 1fr; gap: 24px; padding: 16px 18px; background: var(--white); }
+.lp-rubric dt { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.lp-rubric-part { font-weight: 600; font-size: var(--t-row); }
+.lp-rubric-weight { font-family: var(--font-data); font-size: 18px; font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
+.lp-rubric dd { margin: 0; color: var(--text-60); font-size: var(--t-row); }
+
+.lp-steps { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+.lp-step-n {
+  display: block; margin-bottom: 12px; padding-bottom: 10px;
+  border-bottom: 1px solid var(--text-25);
+  font-family: var(--font-data); font-size: var(--t-label); color: var(--text-40);
+}
+.lp-steps h3 { margin: 0 0 6px; font-size: var(--t-body); }
+.lp-steps p { margin: 0; color: var(--text-60); font-size: var(--t-row); }
+
+.lp-close {
+  display: flex; align-items: center; justify-content: space-between; gap: 32px; flex-wrap: wrap;
+  margin: 0 var(--lp-gutter) 72px; padding: 40px;
+  border: 1px solid var(--border-soft); border-radius: var(--r); background: var(--white);
+}
+.lp-close h2 { margin: 0; font-size: clamp(22px, 2.6vw, 30px); }
+
+.lp-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap;
+  padding: 22px var(--lp-gutter); border-top: 1px solid var(--border-soft);
+  color: var(--text-40); font-size: var(--t-label);
+}
+.lp-foot nav { display: flex; gap: 20px; }
+.lp-foot nav a:hover { color: var(--text); }
+
+/* The one orchestrated moment on the page: the hero score resolves once. */
+@keyframes lp-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.lp-card .scorebar-fill { transform-origin: left center; animation: lp-fill .55s cubic-bezier(.2,.7,.3,1) both; }
+.lp-card .scorebar-group:nth-child(1) .scorebar-seg:nth-child(1) .scorebar-fill { animation-delay: .10s; }
+.lp-card .scorebar-group:nth-child(1) .scorebar-seg:nth-child(2) .scorebar-fill { animation-delay: .22s; }
+.lp-card .scorebar-group:nth-child(2) .scorebar-seg:nth-child(1) .scorebar-fill { animation-delay: .34s; }
+.lp-card .scorebar-group:nth-child(2) .scorebar-seg:nth-child(2) .scorebar-fill { animation-delay: .44s; }
+
+@media (max-width: 900px) {
+  .lp-hero { grid-template-columns: 1fr; gap: 40px; padding-top: 56px; padding-bottom: 64px; }
+  .lp-section { padding-bottom: 72px; }
+  .lp-steps { grid-template-columns: 1fr; gap: 28px; }
+  .lp-rubric > div { grid-template-columns: 1fr; gap: 6px; }
+  .lp-nav nav { display: none; }
+  .lp-nav { gap: 16px; }
+  .lp-mark { margin-right: auto; }
+  .lp-queue .scorebar { width: 108px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-card .scorebar-fill { animation: none; }
 }

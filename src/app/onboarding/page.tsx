@@ -126,7 +126,7 @@ export default function OnboardingPage() {
 
       {/* Top bar */}
       <div className="tf-topbar">
-        <Image src="/bgremovedlogo.png" alt="Prodizzy" width={130} height={36}
+        <Image src="/logo.png" alt="Prodizzy" width={120} height={36}
           style={{ objectFit: 'cover', objectPosition: 'center 48%' }} />
         <span className="tf-step-label">{slide} / {TOTAL}</span>
       </div>

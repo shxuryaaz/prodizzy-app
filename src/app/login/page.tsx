@@ -56,11 +56,10 @@ export default function LoginPage() {
       <div className="nav-outer">
         <div className="nav-inner">
           <Image
-            src="/bgremovedlogo.png"
+            src="/logo.png"
             alt="Prodizzy"
-            width={130}
+            width={120}
             height={36}
-            style={{ objectFit: 'cover', objectPosition: 'center 48%' }}
           />
         </div>
       </div>

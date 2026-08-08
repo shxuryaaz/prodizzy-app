@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/**/*.test.ts",
     "check": "npm run typecheck && npm run lint && npm run test && npm run build",
+    "seed:demo": "tsx --env-file=.env.local scripts/seed-demo.ts",
     "scores:backfill": "tsx --env-file=.env.local scripts/backfill-scores.ts",
     "enrichments:run": "tsx --env-file=.env.local scripts/process-enrichments.ts",
     "e2e:smoke": "tsx --env-file=.env.local scripts/e2e-smoke.ts"
