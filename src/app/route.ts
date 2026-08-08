@@ -20,7 +20,14 @@ const LANDING_RUNTIME = `<script>
   function setLink(text, nextText, href) {
     Array.from(document.querySelectorAll('a')).forEach(function (anchor) {
       if (anchor.textContent.trim() === text) {
-        if (anchor.textContent.trim() !== nextText) anchor.textContent = nextText;
+        if (anchor.textContent.trim() !== nextText) {
+          var label = Array.from(anchor.querySelectorAll('p,span'))
+            .find(function (element) {
+              return element.children.length === 0 && element.textContent.trim() === text;
+            });
+          if (label) label.textContent = nextText;
+          else anchor.textContent = nextText;
+        }
         if (anchor.getAttribute('href') !== href) anchor.href = href;
       }
     });
@@ -163,6 +170,28 @@ const LANDING_RUNTIME = `<script>
         if ((image.currentSrc || image.src).includes(file)) image.alt = diagramAlts[file];
       });
     });
+
+    var dashboardImage = Array.from(document.images).find(function (image) {
+      return (image.currentSrc || image.src).includes('/product-dashboard.png');
+    });
+    if (dashboardImage) {
+      var frame = dashboardImage.closest('[data-framer-name="Image 2"]');
+      var stage = dashboardImage.closest('[data-framer-name="Desktop 01"]');
+      var wrapper = dashboardImage.closest('[data-framer-name="Dashboard Wrapper"]');
+      if (frame) frame.classList.add('prodizzy-product-frame');
+      if (stage) stage.classList.add('prodizzy-desktop-stage');
+      if (wrapper) wrapper.classList.add('prodizzy-dashboard-wrapper');
+      if (stage && !stage.querySelector('.prodizzy-mobile-preview')) {
+        var mobilePreview = document.createElement('div');
+        mobilePreview.className = 'prodizzy-mobile-preview';
+        mobilePreview.setAttribute('aria-hidden', 'true');
+        var mobileImage = document.createElement('img');
+        mobileImage.src = '/product-dashboard-mobile.png';
+        mobileImage.alt = '';
+        mobilePreview.appendChild(mobileImage);
+        stage.appendChild(mobilePreview);
+      }
+    }
   }
 
   var _push = history.pushState.bind(history);
@@ -187,6 +216,7 @@ const LANDING_RUNTIME = `<script>
   }, true);
 
   applyLandingContent();
+  window.addEventListener('resize', applyLandingContent);
   var pending = false;
   var observer = new MutationObserver(function () {
     if (pending) return;
@@ -212,6 +242,7 @@ const PRODUCT_SCREENSHOT_STYLE = `<style>
 .framer-11o9fgy-container,
 .framer-19fx3fz,
 .framer-1rbzljj,
+.framer-14lsqmc,
 .cro-hidden {
   display: none !important;
 }
@@ -219,7 +250,60 @@ img[src*="/product-dashboard.png"] {
   object-fit: contain !important;
   object-position: center top !important;
   background: rgb(245, 245, 245);
-  filter: contrast(1.08);
+  filter: none !important;
+}
+.prodizzy-dashboard-wrapper,
+.prodizzy-desktop-stage,
+.prodizzy-product-frame {
+  animation: none !important;
+  filter: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
+  will-change: auto !important;
+}
+.prodizzy-desktop-stage {
+  position: relative !important;
+}
+.prodizzy-product-frame {
+  overflow: hidden !important;
+  border: 1px solid rgba(61, 61, 61, .14);
+  border-radius: 16px !important;
+  background: rgb(250, 249, 248);
+  box-shadow: 0 24px 70px rgba(61, 47, 43, .18) !important;
+}
+.prodizzy-mobile-preview {
+  position: absolute;
+  z-index: 20;
+  right: -1%;
+  bottom: 2%;
+  width: 23%;
+  aspect-ratio: 390 / 844;
+  overflow: hidden;
+  border: 5px solid rgb(45, 42, 41);
+  border-radius: 24px;
+  background: rgb(250, 249, 248);
+  box-shadow: 0 24px 56px rgba(41, 34, 31, .28);
+  pointer-events: none;
+}
+.prodizzy-mobile-preview::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: 7px;
+  left: 50%;
+  width: 28%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(45, 42, 41, .72);
+  transform: translateX(-50%);
+}
+.prodizzy-mobile-preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
 }
 @media (max-width: 809.98px) {
   .framer-9t0jdu,
@@ -227,6 +311,14 @@ img[src*="/product-dashboard.png"] {
   .framer-gwm4f1-container,
   a[href="#product"] {
     display: none !important;
+  }
+}
+@media (min-width: 810px) and (max-width: 1199.98px) {
+  .prodizzy-mobile-preview {
+    right: 1%;
+    width: 21%;
+    border-width: 4px;
+    border-radius: 18px;
   }
 }
 </style>`
