@@ -223,3 +223,834 @@ LESSONS
 - The first Supabase server key format failed at runtime. QA caught the false 500 before the public route shipped.
 - Browser acceptance caught non-semantic controls that unit checks missed.
 - Linear quota blocked the prescribed board workflow, so the full execution record moved here without changing code or QA gates.
+
+TITAN AUDIT: 2026-08-06
+Mode: Read-only local audit. Linear was not touched.
+Audited state: HEAD 43d6506 plus five uncommitted landing-screenshot paths.
+
+AGENT COMMENTS
+[Backend] RLS-first foundations are sound, but direct Data API grants, cross-tenant relation gaps, stale scoring, and non-durable jobs prevent an adversarial production verdict.
+[Frontend] The founder review desk is distinctive and coherent. The Framer landing and public app.html advertise a different product and block a truthful launch.
+[QA] Local typecheck, lint, 17 unit tests, and production build pass. Release is still no-go because of three high dependency advisories and unverified, untracked screenshot output.
+[Reviewer] I reject the prior final-acceptance claim. The core loop exists, but public truthfulness, private-beta gating, ranking validity, abuse controls, and evidence do not meet the stated bar.
+
+CORRECTED VERDICT
+NO-GO for merging or treating the current tree as a defensible private beta.
+The authenticated inbox can support controlled internal testing after the trust and integrity blockers below are fixed.
+
+IMMEDIATE TRUST BLOCKERS
+1. The Framer landing advertises unsupported agents, integrations, pricing, trials, testimonials, and customer affiliations.
+2. public/app.html remains directly reachable and simulates sign-in, integrations, submissions, email, and scheduling without persistence.
+3. Signup is open to any email. There is no invite, allowlist, approval, or beta entitlement.
+4. Turnstile fails open when unconfigured and blocks all normal submissions when configured because the form sends no token.
+5. The local screenshot change depends on an untracked PNG and stale Framer dimensions; production does not contain it.
+
+BACKEND INTEGRITY RISKS
+1. company_id and inbound_id can reference different tenants in notes, jobs, feedback, enrichment, scores, and drafts.
+2. Direct authenticated table grants bypass safe status transitions, priority replacement, and draft approval rules.
+3. Existing submissions are not rescored when priorities change.
+4. A 201 submission can remain permanently unscored or unqueued after a transient post-insert failure.
+5. AI jobs can remain stuck in processing because claims have no lease or stale-job recovery.
+6. Company creation and status transitions have race windows.
+7. Anonymous reads expose an enumerable company and priority directory instead of a slug-scoped lookup.
+
+PRODUCT AND UX RISKS
+1. Customers is selectable as a priority but has no matching submission category or scoring map.
+2. The Active inbox filter includes dismissed and archived rows.
+3. Onboarding says the page is ready before persistence and copies a guessed hard-coded prodizzy.ai URL.
+4. Mobile selection places the detail panel below the full queue without scrolling or navigation.
+5. Draft approval can look current after unsaved edits, and failure copy uses success styling.
+6. Small low-contrast labels, incomplete tab semantics, missing announcements, and weak touch targets remain.
+7. Public company copy is generic and can invent fallback priorities.
+
+QUALITY AND OPERATIONS GAPS
+1. npm audit reports three high production advisories in next, postcss, and sharp; Next 16.3.0 is available.
+2. CI omits dependency audit, Supabase migration tests, RLS adversarial tests, database lint, browser checks, and e2e:smoke.
+3. The 17 unit tests cover five library modules but no routes, auth UI, RLS, migrations, or concurrency.
+4. The enrichment worker has no repository-defined schedule.
+5. No product metrics measure activation, first submission, review time, overrides, draft use, or retention.
+6. Privacy has no retention period, support path, subprocessor list, or submitter-facing notice.
+7. Production reports release 602e845 while HEAD is 43d6506 and main remains behind the Titan branch.
+
+WHAT IS SOLID
+- Authenticated APIs call getUser and do not rely only on proxy redirects.
+- Inbound content is not anonymously readable.
+- RLS is enabled across product tables.
+- Deterministic score components and reasons are stored with a rubric and priority version.
+- AI output is schema-validated and does not block intake.
+- Draft UI repeatedly states that approval does not send email.
+- The review desk has strong queue-to-detail hierarchy and an identifiable triage visual language.
+- Current local checks pass and the audit changed no application files.
+
+RECOMMENDED ORDER
+P0 Truth: replace false landing claims, delete public/app.html, fix routes and canonical metadata, gate beta signup, and either complete or remove Turnstile.
+P1 Integrity: add tenant-consistent composite constraints, revoke direct DML, lock transitions/company creation, and add durable scoring/enrichment outbox work.
+P2 Product correctness: add Customer mapping, correct Active filtering, persist before onboarding success, rescore stale records, and fix mobile/detail and draft-state UX.
+P3 Evidence: add RLS/migration/browser tests to CI, leased worker scheduling, dependency audit, product metrics, retention policy, and a real support path.
+
+TITAN INDUSTRY UI AUDIT: 2026-08-06
+Mode: Read-only web and local audit. Linear was not touched.
+
+REFERENCE SOURCES
+- Linear Inbox: https://linear.app/docs/inbox
+- Linear Triage: https://linear.app/docs/triage
+- Superhuman Fundamentals: https://help.superhuman.com/hc/en-us/articles/38448760193939-Superhuman-Fundamentals
+- Superhuman Split Inbox: https://help.superhuman.com/hc/en-us/articles/38458483333907-Custom-Split-Inbox
+- Attio objects and lists: https://docs.attio.com/docs/objects-and-lists
+- WCAG 2.2: https://www.w3.org/TR/wcag/
+- WCAG target size: https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum
+- WCAG focus appearance: https://www.w3.org/WAI/WCAG22/Understanding/focus-appearance.html
+- Core Web Vitals: https://web.dev/articles/vitals
+- Nielsen usability heuristics: https://www.nngroup.com/articles/ten-usability-heuristics/
+- Baymard adaptive errors: https://baymard.com/blog/adaptive-validation-error-messages
+- Microsoft human-AI guidelines: https://www.microsoft.com/en-us/research/blog/guidelines-for-human-ai-interaction-design/
+- Microsoft disambiguation: https://www.microsoft.com/en-us/haxtoolkit/pattern/g10-a-disambiguate-before-acting/
+- Microsoft fallback: https://www.microsoft.com/en-us/haxtoolkit/pattern/g10-c-fall-back-to-other-strategies/
+- Microsoft granular feedback: https://www.microsoft.com/en-us/haxtoolkit/guideline/encourage-granular-feedback/
+
+AGENT COMMENTS
+[Frontend] Keep the split review desk. Rebuild everything around one truthful decision inbox, focused splits, faster disposition, and separate mobile list/detail routes.
+[QA] Current contrast, focus, labels, tabs, target sizes, Framer payload, and field-performance evidence do not meet an industry-level WCAG or Core Web Vitals gate.
+[Planner] Position Prodizzy as explainable founder-inbound triage, not an AI employee. Gate beta access and prove weekly decision value before adding integrations.
+[Reviewer] Remove confidence theater, risk clearance, action recommendations, and draft approval theater. AI should be quieter than the source evidence.
+
+TARGET PRODUCT POSITION
+An explainable inbound-opportunity triage workspace for founder-led startups.
+One public intake link collects structured context, ranks requests against current priorities, and leaves every decision and outbound action under founder control.
+
+PRIMARY USER
+- Founder or founder operator at a pre-seed through Series A company.
+- Receives roughly 10 to 50 investor, candidate, partner, media, or customer introductions each week.
+- Currently decides from email, DMs, forms, and memory.
+- Cares more about not missing the right opportunity than automating communication.
+
+BENCHMARK TAKEAWAYS
+Linear:
+- Triage is a decision queue, not the permanent record collection.
+- J/K navigation, search, command menu, snooze, accept, duplicate, and decline support rapid processing.
+- Prodizzy should adopt selection-first navigation, fast dispositions, snooze, duplicate handling, auto-advance, and undo.
+
+Superhuman:
+- Focused split inboxes reduce one giant queue into a small number of task views.
+- Keyboard commands are taught through a searchable command menu.
+- Prodizzy should use Needs review, In progress, Snoozed, and Done, with total work counts and Tab navigation.
+
+Attio:
+- Durable people/company records are separate from process lists and views.
+- Prodizzy should treat submissions as records and Review as a workflow view, not create duplicate dashboard objects.
+
+Nielsen and Baymard:
+- Every action needs immediate state feedback, undo where possible, error prevention, and precise recovery copy.
+- Forms should use persistent labels, inline rule-specific errors, preserved values, an error summary, and focus on the first invalid field.
+
+TARGET INFORMATION ARCHITECTURE
+Review
+- Needs review
+- In progress
+- Snoozed
+- Done
+- Optional saved splits
+
+Priorities
+- Active and paused priorities
+- Private matching criteria
+- Public wording
+- Mapped intake category
+- Stale-score impact
+
+Drafts
+- Needs review
+- Approved only if approval controls a real downstream action
+- Copied
+
+Public page
+- Preview
+- Slug
+- Public description
+- Intake fields
+- Privacy and reply expectations
+
+Settings
+- Company profile
+- Public page
+- Review and ranking
+- AI assistance
+- Notifications
+- Privacy and retention
+- Account and danger zone
+
+TARGET DESKTOP REVIEW DESK
+- 360px queue, flexible request dossier, 300 to 320px decision rail.
+- Queue rows shrink from 116px to 64 to 72px.
+- Queue shows name, company, one-line request, category, match tier, and age.
+- Proposal and submitter evidence appear before score or AI.
+- Sticky identity header includes contact channels.
+- Decision rail contains deterministic rank explanation, optional assist, and draft state.
+- Primary outcomes: Pursue, Snooze, Pass, Merge duplicate.
+- Every outcome auto-advances and offers Undo.
+- Selection and filters live in the URL.
+- Command menu exposes every action and shortcut.
+
+TARGET MOBILE REVIEW
+- Bottom navigation: Review, Priorities, More.
+- Queue and detail are separate routes, not stacked sections.
+- Selecting a row opens a full-screen detail; Back restores queue position and filters.
+- Sticky actions: Pursue, Snooze, Pass.
+- Swipe right pursues; swipe left snoozes; Pass stays explicit.
+- Undo snackbar follows gestures.
+- Score and AI are collapsed below original evidence.
+- Draft editor is full-screen.
+- Touch targets are at least 44px as a design target and never below WCAG 24px without a valid spacing exception.
+
+TARGET KEYBOARD MODEL
+- Cmd/Ctrl+K: command menu.
+- /: search.
+- J/K or arrows: previous and next record.
+- Tab and Shift+Tab: previous and next split.
+- 1: Pursue.
+- 2: Merge duplicate.
+- 3: Pass.
+- H: Snooze.
+- R: reply draft.
+- N: private note.
+- Esc: close or return to queue.
+- Cmd/Ctrl+Z: undo latest disposition.
+
+SCREEN REDESIGN
+Landing:
+- Tell the real founder-inbound story.
+- Hero: One link for founder inbound. One queue for what matters.
+- CTA: Request private-beta access.
+- Show one annotated ranking receipt and the real dashboard.
+- Remove agents, fake integrations, fake logos, testimonials, pricing, trials, and unsupported claims.
+
+Authentication:
+- Keep passwordless email.
+- Unknown email gets invite-only copy and Request access.
+- Sent state shows address, expiry guidance, resend timer, and Change email.
+- Expired and failed links have direct recovery.
+
+Onboarding:
+- Three persisted steps: company/public page, current priorities, publish and guided test.
+- Save company before showing success.
+- Use the real returned slug and current origin.
+- Remove integrations and confetti.
+- Maximum three current priorities with one concrete example each.
+
+Public page:
+- Company logo, description, domain, and actual public priorities only.
+- CTA: Send an introduction or Share an opportunity.
+- Explain that ranking orders private review and does not accept or reject.
+- Add submitter privacy and expected-reply copy.
+
+Intake:
+- Step 1 contact: name, required email, optional organization, LinkedIn, website.
+- Step 2 intent: unified Investor, Candidate, Partner, Customer, Press/Creator, Other taxonomy.
+- Step 3 proposal: request and relevance now.
+- Add final review, persistent labels, visible requirements, adaptive errors, and privacy notice.
+
+Priorities:
+- Active/paused state, private criteria, public wording, mapped category, affected-submission count, last update.
+- Before save: Changes will make N scores stale.
+- Explicit Save and Re-score actions.
+
+Drafts:
+- Full-size editor with recipient and source.
+- Autosave status: Saving, Saved, Unsaved, Failed.
+- Editing an approved draft returns it to Draft.
+- Primary action remains Copy until sending exists.
+- Persistent copy: Copying does not send.
+
+VISUAL SYSTEM
+- Canvas: #F5F5F3.
+- Surface: #FFFFFF.
+- Subtle surface: #FAFAF8.
+- Ink: #2F302D.
+- Muted text: #686B65.
+- Border: #DFE1DC.
+- Brand coral: #E8382A.
+- Brand soft: #FDECEA.
+- Unread/info: #2563EB.
+- Success: #197A43.
+- Warning: #A15C08.
+- AI assist: #5B5BD6.
+- Coral means brand and current selection, not unread, high score, error, and destructive action simultaneously.
+- Geist for headings, Inter for operational UI.
+- Minimum metadata size 12px; body 13 to 14px; request content 15px; detail title 24px.
+- Desktop controls 32 to 36px; mobile controls at least 44px.
+- Radius scale 6, 8, 12px; reserve pills for status and filters.
+- Shadows only for drawers, menus, and overlays.
+
+ACCESSIBILITY GATE
+- Normal text at least 4.5:1 contrast.
+- Large text, focus, and UI boundaries at least 3:1.
+- Focus indicator equivalent to a 2px perimeter with at least 3:1 state contrast.
+- Every control exposes name, role, value, state, and visible focus.
+- Persistent labels, requirements, inline errors, and live status messages.
+- Complete ARIA tab keyboard pattern.
+- Reflow at 320px and 200% text zoom.
+- Manual VoiceOver, NVDA, TalkBack, forced-colors, reduced-motion, and keyboard tests.
+
+PERFORMANCE GATE
+- LCP no more than 2.5 seconds at p75.
+- INP no more than 200ms at p75.
+- CLS no more than 0.1 at p75.
+- Measure mobile and desktop separately with first-party RUM.
+- Track route, release, navigation type, and device class without PII.
+- Cold-cache Lighthouse diagnostics plus real field data.
+- Replace or remove the 790KB Framer HTML and 1.35MB local generated JavaScript if field data confirms the current long-task risk.
+
+AI INTERACTION CONTRACT
+1. Deterministic ranking is not called AI, likelihood, or confidence.
+2. AI cannot alter rank, category, status, or founder-set priority.
+3. Original submission evidence appears before AI.
+4. AI summary is user-invoked and collapsed by default.
+5. Remove provider self-reported confidence percentages.
+6. Remove Risk flags, No risk flags returned, and suggested dismiss/schedule actions.
+7. Every AI claim must point to a source field or quoted span.
+8. Low-confidence or unsupported output is suppressed or asks one clarifying question.
+9. Template drafting always remains available.
+10. Wrong or Unsafe feedback excludes AI text from future drafts for that submission.
+11. Feedback is claim-level: Accurate, Unsupported, Missed context, Wrong priority, Harmful/biased, Other.
+12. Explain that feedback hides the claim and reports it for evaluation; it does not immediately retrain production.
+13. Remove Approve draft until approval controls a real export/send workflow.
+
+INDUSTRY PATTERN DISAGREEMENTS
+- Do not copy CRM-style 0 to 100 lead scoring. Current arithmetic is too coarse for scientific-looking precision.
+- Do not copy a dominant dark Copilot card with confidence and reaction buttons. It outranks source evidence and encourages automation bias.
+- Do not add Attio-style configurable objects or Linear-style workflow rules yet. They add flexibility before the founder triage loop proves retention.
+- Do not add Superhuman-style sending or inbox ingestion until users repeatedly ask for it and consent to access.
+
+PRODUCT METRICS
+North star:
+Weekly inbound decisions completed: unique non-test submissions moved to Handled or Dismissed by an activated company.
+
+Setup funnel:
+- beta_invite_accepted
+- authentication_completed
+- company_profile_saved
+- priorities_saved
+- public_page_published
+- guided_submission_created
+- guided_submission_decided
+
+Value funnel:
+- first_real_submission_received
+- submission_opened
+- ranking_explanation_viewed
+- submission_decision_recorded
+- public_link_copied
+- score_overridden
+- ranking_feedback_submitted
+- draft_copied
+
+Initial cohort targets:
+- Invite acceptance at least 60%.
+- Onboarding completion at least 75%.
+- Median authentication to published page under 5 minutes.
+- Guided setup activation at least 70%.
+- Real-value activation within 7 days at least 50%.
+- At least 80% of new submissions decided within 72 hours.
+- Submission-form completion at least 70%.
+- Week-two retention at least 50% among activated companies with real inbound.
+- Score override rate below 20%, investigated by category.
+- Zero unauthorized company creation or cross-tenant exposure.
+
+ROADMAP
+Stop-the-line, 0 to 3 days:
+- Remove fake app and unsupported marketing.
+- Close signup and enforce invites server-side.
+- Correct metadata and routes.
+- Complete or remove Turnstile.
+- Add support and submitter privacy.
+
+Trust and integrity, weeks 1 to 2:
+- Fix tenant constraints, direct DML, stale scoring, durable jobs, dependencies, Active filtering, Customer mapping, and mobile navigation.
+- Hide precise scoring, AI, and drafts by default.
+
+Activation, week 3:
+- Ship three-step onboarding and guided test.
+- Add adaptive errors and analytics.
+- Run five moderated usability sessions.
+
+Design-partner beta, weeks 4 to 6:
+- Admit ten companies.
+- Review real decisions weekly.
+- Measure activation, decision time, overrides, form completion, and retention.
+- Fix core-loop issues only.
+
+Evidence-led expansion:
+- Test drafts and AI with separate cohorts.
+- Add one integration only after repeated evidence.
+- Add pricing only after weekly use and willingness-to-pay interviews.
+
+TITAN CRO PLAN: 2026-08-06
+Mode: Default approval gate. Local tracker only. Linear was not touched.
+Conversion assumption: qualified private-beta access request, followed by invite acceptance and setup activation.
+Implementation status: Planned, not started.
+Framer blocker: user-unframer MCP is not connected. Open Framer, press Cmd+K, search MCP, and open the MCP plugin before source edits.
+
+RESEARCH EVIDENCE
+- Unbounce SaaS median landing conversion is 3.8%; top-quartile starts around 11.6%. Source: https://unbounce.com/conversion-benchmark-report/saas-conversion-rate/
+- Unbounce reports simple fifth- to seventh-grade copy outperforming professional-level copy in its SaaS dataset and 250 to 725 words performing best. Treat this as directional, not a guaranteed causal result.
+- Nielsen Norman Group says the homepage must explain what the product does, what users can accomplish, and why they should care at a glance. Source: https://www.nngroup.com/articles/homepage-design-principles/
+- CXL recommends message-to-intent match, proof near doubt points, one commitment-appropriate CTA, and testing with the target audience. Source: https://cxl.com/blog/landing-page-infrastructure/
+- Baymard research supports minimizing visible fields and perceived complexity. Source: https://baymard.com/blog/checkout-flow-average-form-fields
+- web.dev case studies connect faster Core Web Vitals with better conversion; field performance should be measured rather than assumed. Source: https://web.dev/case-studies/vitals-business-impact
+
+PLANNER PROPOSAL
+Keep:
+- Existing Framer visual design, typography, grid, spacing, motion, navigation treatment, screenshot frame, coral brand, and final CTA treatment.
+
+Remove:
+- Fake customer logos and founder counts.
+- Generic agent, document, chatbot, security monitor, marketplace, and automation sections.
+- Fake integrations and Connect controls.
+- Testimonial carousel.
+- Pricing and free-trial claims.
+- Newsletter and dead navigation routes.
+- Repeated generic CTAs.
+
+Target page:
+1. Hero.
+2. Founder inbound problem.
+3. Three-step workflow.
+4. Real dashboard and ranking receipt.
+5. Human-control, privacy, and beta boundaries.
+6. Short FAQ and final access CTA.
+
+Target length:
+- Roughly 350 to 550 words.
+- Three to four desktop screen lengths.
+- One primary CTA repeated at natural decision points.
+
+Primary CTA:
+Request private-beta access.
+
+Secondary CTA:
+See how ranking works.
+
+Hero draft:
+Eyebrow: Private beta for founder-led teams
+Headline: One link for founder inbound. One queue for what matters.
+Subhead: Collect investor, candidate, customer, and partner requests in one place. Prodizzy ranks each submission against your current priorities and shows why it belongs where it does.
+Primary CTA: Request private-beta access
+Secondary CTA: See how ranking works
+Boundary line: Private by default. Explainable ranking. No autonomous sending.
+
+Problem section:
+Headline: Important requests arrive without enough context.
+Body: Investor introductions live in email. Candidates arrive through DMs. Partnership and customer requests show up in forms. Prodizzy gives people one structured way to reach you.
+
+Workflow section:
+1. Publish your page: choose what matters and share one link.
+2. Collect useful context: people explain who they are, what they want, and why it fits.
+3. Decide with evidence: review the request, see ranking reasons, and choose whether to pursue it.
+
+Product proof:
+- Use the real founder review desk screenshot.
+- Annotate ranked against current priorities, source evidence remains visible, and notes plus reply drafting stay together.
+- Do not show active AI unless the page labels it optional and the environment is configured.
+
+Trust section:
+Headline: AI can assist. It does not decide.
+Body: Deterministic ranking works without an AI provider. Optional assistance can summarize a request, but it cannot change the score, send email, or act for you.
+Bullets: private submissions, founder-controlled decisions, visible ranking reasons, no autonomous sending, account deletion.
+
+FAQ:
+- Who can see submissions?
+- Does AI decide who gets accepted?
+- Can Prodizzy send emails or schedule meetings?
+- What does the private beta include?
+
+Access form:
+- Work email.
+- Company URL.
+- Role.
+- Weekly inbound volume band.
+- Optional current-workaround field only if qualification needs it.
+- Preserve values and use specific inline errors.
+- Success: request received, expected review timing, and no fake instant access.
+
+MEASUREMENT CONTRACT
+Primary metric:
+Qualified access request rate = valid requests from target founders divided by eligible landing sessions.
+
+Guardrail metrics:
+- Request form start and completion.
+- Qualified request percentage.
+- Invite acceptance.
+- Onboarding completion.
+- Published page within five minutes.
+- First real submission within seven days.
+- Week-two retention among eligible companies.
+- Landing LCP, INP, and CLS by device.
+
+Events:
+- landing_viewed
+- hero_cta_clicked
+- ranking_explainer_opened
+- access_form_started
+- access_form_error
+- access_request_submitted
+- access_request_qualified
+- invite_sent
+- invite_accepted
+- onboarding_completed
+- public_page_published
+- first_real_submission_received
+
+Benchmark:
+- Use 3.8% SaaS median as context, not a promise.
+- Aim for 8 to 12% qualified request conversion from targeted founder traffic after message testing.
+- Do not declare a winning variant without a predeclared hypothesis, enough qualified traffic, and downstream activation evidence.
+
+REVIEWER CHALLENGE
+[Reviewer] A shorter form can increase raw leads while reducing founder quality. Do not call that maximum conversion. Optimize qualified request to activated founder, not CTA clicks.
+[Reviewer] Social proof is useful only when real. The page cannot invent logos, testimonials, founder counts, portfolio affiliations, or security badges.
+[Reviewer] Editing the exported HTML and generated JavaScript is fragile. Use Framer source through MCP or document the export patch as temporary debt.
+
+PLANNER REVISION
+[Planner] Accepted. The conversion goal is qualified beta request plus activation. The form stays short but keeps weekly inbound as the qualification signal.
+[Planner] No social proof ships until it comes from named, consenting design partners. Product proof and explicit boundaries replace it for now.
+[Planner] Framer source is the required implementation path. Local generated-file patching is fallback-only and must be reversible.
+
+REVIEWER APPROVAL
+[Reviewer] Plan approved. Watch copy truthfulness, access-form qualification, mobile performance, and whether the Framer export preserves the new source content without hydration drift.
+
+LOCAL CRO TICKETS
+TITAN-CRO-001: Conversion contract and measurement
+Owner: [Planner] and [Backend]
+Status: Planned
+Work: define funnel events, qualified-request rules, analytics privacy, and baseline dashboard.
+
+TITAN-CRO-002: Landing information architecture
+Owner: [Frontend]
+Status: Done locally
+Work: preserve the design, reduce to six sections, remove false sections, and map one CTA path.
+
+TITAN-CRO-003: Humanized conversion copy
+Owner: [Docs] and [Frontend]
+Status: Done locally
+Work: rewrite the complete page in plain founder language, 350 to 550 words, with truthful boundaries and no fabricated proof.
+
+TITAN-CRO-004: Framer source implementation
+Owner: [Frontend]
+Status: Done through local export fallback
+Work: update source nodes, remove sections, replace screenshot, repair navigation and metadata, then publish preview only.
+
+TITAN-CRO-005: Private-beta request flow
+Owner: [Backend] and [Frontend]
+Status: Deferred
+Work: short qualified-access form, invite storage, server enforcement, recovery states, privacy, and support.
+
+TITAN-CRO-006: CRO quality gate
+Owner: [QA] and [Reviewer]
+Status: Done locally; field measurement pending
+Work: message test, mobile/browser/accessibility checks, Core Web Vitals, analytics validation, and preview acceptance before production.
+
+TITAN CRO ACTIVITY
+[Frontend] Kept the Framer hero, typography, grid, motion, screenshot frame, cards, CTA treatment, and footer structure. Hid unsupported automation, integration, testimonial, and pricing sections at runtime.
+[Docs] Rewrote the visible page in plain founder language around structured inbound, current priorities, explainable ranking, private review, and editable drafting.
+[Frontend] Reduced the visible desktop page to 346 words and six sections. Mobile hides the redundant product-card section and two lower-priority ranking cards, reducing visible copy to 281 words.
+[Frontend] Repaired top navigation, canonical metadata, social title/description/image, CTA destinations, footer links, logo accessible name, and product screenshot dimensions plus alt text.
+[Reviewer] No customer logos, testimonials, founder counts, affiliations, security badges, prices, or integration claims remain visible. The CTA stays Create your founder inbox because a qualified invite-request backend is not implemented yet.
+[QA] Desktop and 390px mobile have no horizontal overflow. Visible unsupported-claim scan returned zero matches. Screenshot response hash matches the local PNG. Screenshot alt and dimensions hydrate correctly.
+[QA] next typegen, typecheck, lint, all 17 unit tests, and production build pass. Field Core Web Vitals, analytics, private-beta gating, dependency advisories, and pre-existing optional Framer module 404s remain open.
+[Shipper] No commit, push, deployment, Supabase mutation, Vercel mutation, or Linear update was performed.
+
+TITAN-CRO-007: Original product diagrams
+Owner: [Frontend], reviewed by [QA] and [Reviewer]
+Status: Done locally
+Work:
+- Capture and inspect the full landing page plus each retained visual section.
+- Replace five stock automation illustrations with original Prodizzy ranking diagrams.
+- Replace three vendor logos with original publish, context, and decision icons.
+- Add meaningful alt text and preserve the Framer card layout.
+
+TITAN DIAGRAM ACTIVITY
+[Frontend] The full-page audit confirmed that retained ranking cards still showed parsing bots, generic integrations, analytics, and dispatch maps unrelated to founder inbound.
+[Reviewer] Rejected decorative stock replacement. Each diagram must explain a real product concept and must not imply capabilities that do not exist.
+[Frontend] Added original diagrams for priority match, specific source signals, context quality, founder override, and optional assistance. Added original icons for publish, collect context, and decide with evidence.
+[Frontend] Removed the two old screenshot overlay layers so the real Prodizzy dashboard is the only hero product image.
+[QA] All eight SVG files pass XML validation. Every asset loads with non-zero intrinsic dimensions and a meaningful accessible alt description.
+[QA] Browser screenshots confirm the new diagrams fit the existing Framer cards on desktop. Mobile hides the redundant product section and lower-priority diagrams to control page length.
+[Shipper] Diagram and CRO work remains local only. No commit, push, deployment, database mutation, Vercel mutation, or Linear update was performed.
+
+TITAN DASHBOARD REDESIGN PLAN: 2026-08-08
+Mode: Read-only planning. Local tracker only. No implementation started.
+
+RESEARCH
+- Kinso: https://www.kinso.ai/
+- Kinso design case study: https://www.rivyl.com/case-studies/kinso
+- Linear Triage: https://linear.app/docs/triage
+- Superhuman Inbox Zero: https://help.superhuman.com/hc/en-us/articles/46005833597709-Achieve-Inbox-Zero
+- NN/g Progressive Disclosure: https://www.nngroup.com/articles/progressive-disclosure/
+- NN/g Recognition and Recall: https://www.nngroup.com/articles/recognition-and-recall/
+- NN/g Gestalt Proximity: https://www.nngroup.com/articles/gestalt-proximity/
+
+AGENT COMMENTS
+[Frontend] Keep the split review desk, shrink the queue rows, put source evidence first, and reveal score, AI, drafts, notes, and history only on demand.
+[Psychology] The current hierarchy anchors founders on the 0 to 100 score and dark AI panel before they read the request. One decision question must dominate each surface.
+[QA] Fix request races, stale detail, global loading/error state, mobile stacking, focus, contrast, async recovery, and browser coverage before calling the redesign complete.
+[Reviewer] Reject the Kinso orb, gradients, AI-brain framing, third decision rail, command palette, generic stat cards, saved splits, and shortcut theater. Prodizzy has a focused queue, not an omnichannel inbox.
+
+RESOLVED DIRECTION
+- Borrow Kinso's calm surface, opportunity ordering, and subdued metadata.
+- Borrow Linear's explicit triage boundary and fast terminal decisions.
+- Borrow Superhuman's auto-advance and later/done mental model only after backend support exists.
+- Do not copy their visual brands or product scope.
+- Keep two panes on desktop, not three.
+- Keep one Open queue with a compact state filter; do not add many inbox tabs.
+- Show the submitter's evidence before ranking or AI.
+- Exact score, override, AI, draft, notes, and history are secondary disclosures.
+
+PRODUCT QUESTION
+The dashboard should answer one question:
+What should I do with this request?
+
+CURRENT COGNITIVE LOAD
+- 25 independent React state values in one client component.
+- Large company header and motivational copy before the task.
+- Always-visible search, status, and category controls.
+- 116px queue rows with score, category, date, and notes competing for attention.
+- Score, override form, dark AI card, draft editor, source text, notes, and history stacked as equal sections.
+- Score and AI appear before the submitter's original evidence.
+- One global loading, error, and mutation state covers unrelated work.
+- Mobile stacks the detail under the entire queue.
+
+PSYCHOLOGICAL DESIGN RULES
+1. One dominant decision per screen.
+2. Source evidence precedes automated inference.
+3. Use at most two disclosure levels.
+4. Put controls next to the information they affect.
+5. Use founder outcomes, not implementation statuses.
+6. Redisplay current priority wording instead of requiring memory.
+7. Keep one primary action and one quiet alternative visible.
+8. Hide correction forms until the founder questions a result.
+9. Use one semantic meaning per color.
+10. Auto-advance repetitive review and offer Undo.
+11. Separate mobile list and detail.
+12. Preserve queue, filter, selection, focus, and scroll state.
+
+TARGET DESKTOP LAYOUT
+App bar:
+- 52px sticky.
+- Logo.
+- Review.
+- Priorities.
+- Search action.
+- Public page.
+- Account.
+
+Workspace:
+- Height calc(100dvh - 52px).
+- Maximum width 1280px, centered.
+- Queue 360 to 392px.
+- Detail uses remaining width.
+- One outer hairline border.
+- No floating card shadow.
+
+Queue:
+- 56px compact toolbar.
+- Default Open state includes new and reviewing.
+- Status and category live in one filter popover.
+- Search appears only when invoked.
+- Rows 68 to 72px.
+- At least eight rows visible at 1440 by 900.
+- Name, company, one-line request, category, relative age, unread state, and plain match tier.
+- No raw score.
+- No category pill colors.
+- No hover movement.
+- Selected row uses a neutral fill and 2px coral rail.
+
+Detail order:
+1. Identity, category, received time, LinkedIn, website, and current state.
+2. What they want.
+3. Why they believe it fits.
+4. Matched priority wording.
+5. Pursue and Pass decisions.
+6. Collapsed Why ranked here.
+7. Collapsed Optional summary.
+8. Prepare reply only after Pursue.
+9. Notes and history under More.
+
+Decision footer:
+- 64px sticky inside detail.
+- Pursue is primary.
+- Pass is quiet secondary.
+- Later is excluded until snoozed_until and a real resurfacing transition exist.
+- Successful decision removes the row, opens the next request, and shows Undo.
+
+PROGRESSIVE DISCLOSURE
+Ranking:
+- Queue: Strong, Possible, or no label.
+- Detail summary: Strong match / Fundraising / two specific signals.
+- Expanded: exact score, components, reasons, rubric version, priority version, stale warning.
+- Adjust ranking opens a dialog with original and new value.
+- Override never erases original evidence.
+
+AI:
+- Original source appears first.
+- AI is off by default and collapsed.
+- Action: Summarize request.
+- Remove confidence percentage, risk clearance, and suggested disposition.
+- Every AI claim links to source text.
+- Wrong or unsafe output is excluded from drafts.
+- No orb, glow, gradient, chat dock, or AI persona.
+
+Draft:
+- Hidden until Pursue.
+- Prepare reply opens a side sheet or full-screen mobile editor.
+- Visible recipient, source, and contact channel.
+- States: Saving, Saved, Unsaved, Failed.
+- Actions: Save and Copy.
+- Copying does not send remains persistent.
+- Remove Approve until approval controls a real export or send workflow.
+
+Notes and history:
+- Collapsed under More.
+- Existing note count remains visible in queue.
+- Add note opens a compact composer.
+- History is chronological, not a permanent long list in the primary review path.
+
+TARGET MOBILE LAYOUT
+- 48px top bar.
+- Queue and detail are separate routes.
+- Queue rows 72 to 76px.
+- Tap opens full-screen detail.
+- Back restores scroll, filter, selected row, and focus.
+- Detail padding 16px 18px 96px.
+- Sticky bottom actions with safe-area padding.
+- Draft editor is full-screen.
+- Filters use a bottom sheet.
+- Score and optional summary are collapsed after source evidence.
+- Mobile controls are at least 44px.
+- Remove floating bottom tabs.
+
+VISUAL DIRECTION
+- Flat neutral surfaces.
+- Canvas #F7F7F5.
+- Panel #FFFFFF.
+- Text #242424.
+- Secondary text #737373.
+- Border #E8E8E5.
+- Coral #E8382A for brand and current selection only.
+- Success #287A4B.
+- Warning #A15C08.
+- No gradients, glass, glow, generic metrics, colorful category pills, or decorative motion.
+- Geist detail titles at 20 to 24px.
+- Inter request body at 14 to 15px.
+- Metadata at least 12px.
+- Desktop controls 32 to 36px.
+- Radius 6px controls, 10px overlays.
+- Shadows only for popovers and sheets.
+
+KEYBOARD
+Initial:
+- J/K or arrows: previous and next request.
+- 1: Pursue.
+- 3: Pass.
+- /: search.
+- F: filters.
+- N: note.
+- D: prepare reply after Pursue.
+- Esc: close or return.
+- ?: shortcut reference.
+
+Deferred:
+- Cmd/Ctrl+K command menu.
+- Saved split shortcuts.
+- Later/Snooze shortcut.
+- Global undo shortcut.
+
+ASYNC CORRECTNESS BEFORE VISUAL POLISH
+- Abort or sequence inbox and detail requests.
+- Bind mutations to immutable record IDs.
+- Separate pending/error state per operation.
+- Reconcile unread and ordering from server responses.
+- Deduplicate pagination.
+- Preserve unsaved draft and note text on failure.
+- Handle clipboard rejection honestly.
+- Add optimistic decision removal only after transitions are safe.
+- Add stale-write protection for drafts.
+
+MEASURABLE HYPOTHESES
+- Source-first hierarchy increases detection of intentionally wrong score or AI output by at least 25 percentage points.
+- Median scroll distance before a decision falls 40%.
+- Median select-to-decision time falls 25% without increasing seven-day reversals.
+- At least 90% of users can state the matched priority without opening Priorities.
+- Auto-advance increases completed decisions per session by 25%.
+- Mobile selection to visible detail remains under 1.5 seconds.
+- No more than 5% of mobile selections cause backtracking because detail is hidden.
+
+LOCAL DASHBOARD TICKETS
+TITAN-DASH-001: Async correctness and state isolation
+Owner: [Backend] and [Frontend]
+Status: Done locally
+Work: request sequencing, per-record mutations, pagination dedupe, clipboard errors, unread reconciliation, stale draft protection.
+
+TITAN-DASH-002: Dashboard information architecture
+Owner: [Frontend]
+Status: Done locally
+Work: compact app bar, Open queue, 72px rows, source-first detail, sticky Pursue/Pass footer, URL-backed selection and filters.
+
+TITAN-DASH-003: Progressive ranking and AI
+Owner: [Frontend] and [Reviewer]
+Status: Done locally
+Work: match tiers, collapsed exact score, on-demand AI summary, remove confidence/risk/action theater, source-linked claims.
+
+TITAN-DASH-004: Decision-gated drafting
+Owner: [Frontend]
+Status: Done locally
+Work: hide draft until Pursue, sheet editor, Save/Copy, explicit save states, no approval.
+
+TITAN-DASH-005: Mobile review routes
+Owner: [Frontend]
+Status: Done locally through URL-backed list/detail states
+Work: list/detail routes, state restoration, sticky actions, bottom-sheet filters, full-screen draft.
+
+TITAN-DASH-006: Accessibility and visual tokens
+Owner: [Frontend] and [QA]
+Status: Done locally
+Work: contrast, focus, headings, live regions, touch targets, dates, readable metadata, semantic selection.
+
+TITAN-DASH-007: Browser and performance gate
+Owner: [QA]
+Status: Partial; manual browser acceptance complete, Playwright and field RUM deferred
+Work: Playwright desktop/mobile, axe, race tests, error matrix, visual regression, Core Web Vitals and API latency instrumentation.
+
+TITAN DASHBOARD ACTIVITY
+[Backend] Starting with request sequencing, record-bound mutations, independent pending states, pagination dedupe, unread reconciliation, undo data, and clipboard errors.
+[Backend] Added abortable inbox/detail requests, stale-response guards, operation-specific pending states, record-bound mutations, pagination dedupe, server-reconciled unread state, clipboard failure handling, and immutable undo payloads.
+[QA] Typecheck and lint pass after the async-state rewrite. No stale callback or global mutating flag remains in the redesigned component.
+[Frontend] Starting compact app bar, 72px queue rows, source-first dossier, URL-backed state, and sticky decision actions.
+[Frontend] Replaced the large company hero, permanent copy-link button, always-visible filters, outer workspace card, 116px rows, raw queue scores, status badges, dark AI card, always-open draft, notes, and history.
+[Frontend] Added a 52px app bar, To decide and In progress lanes, invoked search, one filter popover, 70px queue rows, source-first dossier, matched priority context, and sticky Pursue/Pass decisions.
+[Frontend] Ranking now shows a plain match tier and collapses exact arithmetic, reasons, version, and adjustment form under Why ranked here.
+[Reviewer] AI is collapsed after source evidence. Confidence, risk clearance, suggested action, dark AI styling, and whole-card feedback were removed from the dashboard.
+[Frontend] Drafting is hidden until Pursue and opens in a side sheet with recipient, source, Saving/Saved/Unsaved/Failed state, Save, Copy reply, and persistent no-send copy. Approval is removed from the UI.
+[Frontend] Notes and history moved under More. Mobile queue and detail are separate URL-backed states; Back restores the queue without scrolling through records.
+[QA] Desktop emulation measured a 1280 by 848 workspace, 372px queue, 906px detail, and seven 70px rows. Mobile list/detail switching, state URLs, Pursue auto-advance, Pass, In progress, reply sheet, and priorities were exercised with temporary data.
+[QA] Temporary dashboard data was deleted after testing. next typegen, typecheck, lint, 17 unit tests, production build, and e2e smoke all pass.
+[Reviewer] The result borrows Kinso's calm ordering without the orb or AI identity, Linear's triage boundary without issue-management density, and Superhuman's flow without email or split-inbox theater.
+[Shipper] Dashboard redesign remains local. No commit, push, deployment, Vercel mutation, or Linear update was performed.
+
+REVIEWER DISAGREEMENTS
+- No Kinso AI orb or gradient identity.
+- No third decision rail for the MVP.
+- No command palette until usage proves enough actions.
+- No multiple saved splits for 10 to 50 weekly requests.
+- No Later button without backend resurfacing semantics.
+- No exact score as the dominant queue signal.
+- No generic stat-card row or dashboard overview.
+- No AI card before source evidence.
+
+NON-GOALS
+- Landing, onboarding, public intake, and database redesign.
+- Omnichannel inbox or Gmail/Slack ingestion.
+- Sending and scheduling.
+- AI persona or chat interface.
+- Workflow builder or customizable dashboards.
+- KPI charts, time-saved counters, or average-score cards.
+- Kanban, saved views, and team assignment.

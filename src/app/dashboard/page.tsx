@@ -1,9 +1,16 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 
 interface Company {
@@ -94,6 +101,13 @@ interface Priority {
   details: string
 }
 
+interface UndoState {
+  id: string
+  previousStatus: string
+  nextStatus: string
+  name: string
+}
+
 const PRIORITY_OPTIONS = [
   { type: 'raise', label: 'Fundraising', description: 'Investors, introductions, and capital' },
   { type: 'hire', label: 'Hiring', description: 'Candidates and recruiting help' },
@@ -102,29 +116,58 @@ const PRIORITY_OPTIONS = [
   { type: 'cust', label: 'Customers', description: 'Users, pilots, and revenue' },
 ]
 
-const STATUS_OPTIONS = [
-  { value: '', label: 'Active' },
-  { value: 'new', label: 'New' },
-  { value: 'reviewing', label: 'Reviewing' },
-  { value: 'actioned', label: 'Actioned' },
-  { value: 'dismissed', label: 'Dismissed' },
-  { value: 'archived', label: 'Archived' },
-]
-
 const CATEGORY_OPTIONS = ['Investor', 'Candidate', 'Partner', 'Creator', 'Media', 'Other']
 
-function formatWhen(value: string) {
+const CATEGORY_PRIORITY: Record<string, string> = {
+  Investor: 'Fundraising',
+  Candidate: 'Hiring',
+  Partner: 'Partnerships',
+  Creator: 'Distribution',
+  Media: 'Distribution',
+}
+
+function useMobile() {
+  return useSyncExternalStore(
+    listener => {
+      const media = window.matchMedia('(max-width: 767px)')
+      media.addEventListener('change', listener)
+      return () => media.removeEventListener('change', listener)
+    },
+    () => window.matchMedia('(max-width: 767px)').matches,
+    () => false
+  )
+}
+
+function matchTier(total: number | null) {
+  if (total === null) return ''
+  if (total >= 70) return 'Strong match'
+  if (total >= 40) return 'Possible match'
+  return ''
+}
+
+function relativeTime(value: string) {
+  const seconds = Math.max(1, Math.floor((Date.now() - new Date(value).getTime()) / 1000))
+  if (seconds < 60) return 'now'
+  const minutes = Math.floor(seconds / 60)
+  if (minutes < 60) return `${minutes}m`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours}h`
+  const days = Math.floor(hours / 24)
+  return `${days}d`
+}
+
+function formatExact(value: string) {
   return new Intl.DateTimeFormat('en', {
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
+    dateStyle: 'medium',
+    timeStyle: 'short',
   }).format(new Date(value))
 }
 
 function eventLabel(event: SubmissionEvent) {
   if (event.event_type === 'created') return 'Submission received'
   if (event.event_type === 'note_added') return 'Note added'
+  if (event.event_type === 'draft_created') return 'Reply draft created'
+  if (event.event_type === 'draft_approved') return 'Reply draft marked ready'
   if (event.event_type === 'status_changed') {
     return `Status changed to ${String(event.metadata.to || 'unknown')}`
   }
@@ -132,75 +175,92 @@ function eventLabel(event: SubmissionEvent) {
 }
 
 export default function DashboardPage() {
+  return (
+    <Suspense fallback={<div className="review-boot">Loading workspace…</div>}>
+      <Dashboard />
+    </Suspense>
+  )
+}
+
+function Dashboard() {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const isMobile = useMobile()
+
   const [company, setCompany] = useState<Company | null>(null)
-  const [view, setView] = useState<'inbox' | 'priorities'>('inbox')
+  const [screen, setScreen] = useState<'review' | 'priorities'>(
+    searchParams.get('screen') === 'priorities' ? 'priorities' : 'review'
+  )
+  const [lane, setLane] = useState<'new' | 'reviewing'>(
+    searchParams.get('lane') === 'reviewing' ? 'reviewing' : 'new'
+  )
   const [items, setItems] = useState<InboxItem[]>([])
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(searchParams.get('submission'))
   const [detail, setDetail] = useState<DetailResponse | null>(null)
   const [nextCursor, setNextCursor] = useState<string | null>(null)
   const [unreadCount, setUnreadCount] = useState(0)
-  const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState('')
-  const [categoryFilter, setCategoryFilter] = useState('')
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const [note, setNote] = useState('')
-  const [mutating, setMutating] = useState(false)
-  const [priorities, setPriorities] = useState<Priority[]>([])
-  const [priorityDetails, setPriorityDetails] = useState<Record<string, string>>({})
-  const [savingPriorities, setSavingPriorities] = useState(false)
-  const [priorityMessage, setPriorityMessage] = useState('')
-  const [copyLabel, setCopyLabel] = useState('Copy public link')
+
+  const [search, setSearch] = useState(searchParams.get('q') || '')
+  const [searchOpen, setSearchOpen] = useState(!!searchParams.get('q'))
+  const [category, setCategory] = useState(searchParams.get('category') || '')
+  const [filterOpen, setFilterOpen] = useState(false)
+
+  const [inboxLoading, setInboxLoading] = useState(true)
+  const [inboxError, setInboxError] = useState('')
+  const [detailError, setDetailError] = useState('')
+  const [actionError, setActionError] = useState('')
+  const [statusPendingId, setStatusPendingId] = useState<string | null>(null)
+  const [undo, setUndo] = useState<UndoState | null>(null)
+
+  const [rankOpen, setRankOpen] = useState(false)
+  const [adjustOpen, setAdjustOpen] = useState(false)
   const [overrideTotal, setOverrideTotal] = useState('')
   const [overrideReason, setOverrideReason] = useState('')
-  const [feedbackMessage, setFeedbackMessage] = useState('')
+  const [scoreSaving, setScoreSaving] = useState(false)
+
+  const [assistOpen, setAssistOpen] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
+  const [note, setNote] = useState('')
+  const [noteSaving, setNoteSaving] = useState(false)
+
+  const [draftOpen, setDraftOpen] = useState(false)
   const [draftSubject, setDraftSubject] = useState('')
   const [draftBody, setDraftBody] = useState('')
-  const [draftMessage, setDraftMessage] = useState('')
+  const [draftState, setDraftState] = useState('')
+  const [draftSaving, setDraftSaving] = useState(false)
 
-  const loadInbox = useCallback(async (cursor?: string) => {
-    setLoading(true)
-    setError('')
-    const params = new URLSearchParams({ limit: '20' })
-    if (cursor) params.set('cursor', cursor)
-    if (search.trim()) params.set('search', search.trim())
-    if (statusFilter) params.set('status', statusFilter)
-    if (categoryFilter) params.set('category', categoryFilter)
+  const [priorities, setPriorities] = useState<Priority[]>([])
+  const [priorityDetails, setPriorityDetails] = useState<Record<string, string>>({})
+  const [prioritySaving, setPrioritySaving] = useState(false)
+  const [priorityMessage, setPriorityMessage] = useState('')
 
-    const response = await fetch(`/api/inbox?${params}`)
-    if (response.status === 401) {
-      router.replace('/login')
-      return
-    }
-    if (!response.ok) {
-      setError('The inbox could not be loaded. Refresh to try again.')
-      setLoading(false)
-      return
-    }
+  const inboxAbort = useRef<AbortController | null>(null)
+  const detailAbort = useRef<AbortController | null>(null)
+  const inboxRequest = useRef(0)
+  const detailRequest = useRef(0)
+  const searchRef = useRef<HTMLInputElement>(null)
+  const noteRef = useRef<HTMLTextAreaElement>(null)
+  const undoTimer = useRef<number | null>(null)
 
-    const result = await response.json() as {
-      items: InboxItem[]
-      nextCursor: string | null
-      unreadCount: number
-    }
-    if (!cursor && result.items.length === 0) {
-      setSelectedId(null)
-      setDetail(null)
-    }
-    setItems(previous => {
-      const combined = cursor ? [...previous, ...result.items] : result.items
-      setSelectedId(current =>
-        current && combined.some(item => item.id === current) ? current : combined[0]?.id || null
-      )
-      return combined
-    })
-    setNextCursor(result.nextCursor)
-    setUnreadCount(result.unreadCount)
-    setLoading(false)
-  }, [categoryFilter, router, search, statusFilter])
+  const detailPending = !!selectedId && detail?.submission.id !== selectedId && !detailError
+
+  const writeUrl = useCallback(() => {
+    const params = new URLSearchParams()
+    if (screen === 'priorities') params.set('screen', 'priorities')
+    if (lane === 'reviewing') params.set('lane', 'reviewing')
+    if (search.trim()) params.set('q', search.trim())
+    if (category) params.set('category', category)
+    if (selectedId) params.set('submission', selectedId)
+    const query = params.toString()
+    window.history.replaceState(null, '', `/dashboard${query ? `?${query}` : ''}`)
+  }, [category, lane, screen, search, selectedId])
 
   useEffect(() => {
+    writeUrl()
+  }, [writeUrl])
+
+  useEffect(() => {
+    let cancelled = false
     async function loadAccount() {
       const supabase = createClient()
       const { data: companyData } = await supabase
@@ -208,6 +268,7 @@ export default function DashboardPage() {
         .select('id, name, slug')
         .limit(1)
         .maybeSingle()
+      if (cancelled) return
       if (!companyData) {
         router.replace('/onboarding')
         return
@@ -215,202 +276,329 @@ export default function DashboardPage() {
       setCompany(companyData)
 
       const response = await fetch('/api/priorities')
-      if (response.ok) {
-        const result = await response.json() as { priorities: Priority[] }
-        setPriorities(result.priorities)
-        setPriorityDetails(Object.fromEntries(
-          result.priorities.map(priority => [priority.type, priority.details])
-        ))
+      if (cancelled) return
+      if (!response.ok) {
+        setPriorityMessage('Priorities could not be loaded.')
+        return
       }
+      const result = await response.json() as { priorities: Priority[] }
+      setPriorities(result.priorities)
+      setPriorityDetails(Object.fromEntries(
+        result.priorities.map(priority => [priority.type, priority.details])
+      ))
     }
     loadAccount()
+    return () => { cancelled = true }
   }, [router])
 
+  const loadInbox = useCallback(async (cursor?: string) => {
+    const request = ++inboxRequest.current
+    if (!cursor) {
+      inboxAbort.current?.abort()
+      inboxAbort.current = new AbortController()
+    }
+    const controller = cursor ? new AbortController() : inboxAbort.current
+    setInboxLoading(true)
+    setInboxError('')
+
+    const params = new URLSearchParams({ limit: '20', status: lane })
+    if (cursor) params.set('cursor', cursor)
+    if (search.trim()) params.set('search', search.trim())
+    if (category) params.set('category', category)
+
+    try {
+      const response = await fetch(`/api/inbox?${params}`, { signal: controller?.signal })
+      if (response.status === 401) {
+        router.replace('/login?next=/dashboard')
+        return
+      }
+      if (!response.ok) throw new Error('load_failed')
+      const result = await response.json() as {
+        items: InboxItem[]
+        nextCursor: string | null
+        unreadCount: number
+      }
+      if (request !== inboxRequest.current) return
+
+      setItems(previous => {
+        const source = cursor ? [...previous, ...result.items] : result.items
+        return [...new Map(source.map(item => [item.id, item])).values()]
+      })
+      setSelectedId(current => {
+        if (cursor) return current || (isMobile ? null : result.items[0]?.id || null)
+        if (current && result.items.some(item => item.id === current)) return current
+        if (isMobile) return null
+        return result.items[0]?.id || null
+      })
+      if (!cursor && result.items.length === 0) setDetail(null)
+      setNextCursor(result.nextCursor)
+      setUnreadCount(result.unreadCount)
+    } catch (error) {
+      if ((error as Error).name !== 'AbortError' && request === inboxRequest.current) {
+        setInboxError('The queue could not be loaded.')
+      }
+    } finally {
+      if (request === inboxRequest.current) setInboxLoading(false)
+    }
+  }, [category, isMobile, lane, router, search])
+
   useEffect(() => {
-    const timer = window.setTimeout(() => loadInbox(), 250)
+    const timer = window.setTimeout(() => loadInbox(), 220)
     return () => window.clearTimeout(timer)
   }, [loadInbox])
 
+  const loadDetail = useCallback(async (id: string) => {
+    detailAbort.current?.abort()
+    const controller = new AbortController()
+    detailAbort.current = controller
+    const request = ++detailRequest.current
+    setDetailError('')
+    setActionError('')
+    try {
+      const response = await fetch(`/api/inbox/${id}`, { signal: controller.signal })
+      if (!response.ok) throw new Error('detail_failed')
+      const result = await response.json() as DetailResponse
+      if (request !== detailRequest.current || id !== result.submission.id) return
+      setDetail(result)
+      setDraftSubject(result.draft?.subject || '')
+      setDraftBody(result.draft?.body || '')
+      setDraftState('')
+    } catch (error) {
+      if ((error as Error).name !== 'AbortError' && request === detailRequest.current) {
+        setDetailError('This request could not be loaded.')
+      }
+    }
+  }, [])
+
   useEffect(() => {
     if (!selectedId) return
-    fetch(`/api/inbox/${selectedId}`)
+    const id = selectedId
+    detailAbort.current?.abort()
+    const controller = new AbortController()
+    detailAbort.current = controller
+    const request = ++detailRequest.current
+    fetch(`/api/inbox/${id}`, { signal: controller.signal })
       .then(async response => {
-        if (!response.ok) throw new Error()
+        if (!response.ok) throw new Error('detail_failed')
         return response.json() as Promise<DetailResponse>
       })
       .then(result => {
+        if (request !== detailRequest.current || id !== result.submission.id) return
         setDetail(result)
         setDraftSubject(result.draft?.subject || '')
         setDraftBody(result.draft?.body || '')
-        setDraftMessage('')
+        setDraftState('')
       })
-      .catch(() => setError('The submission detail could not be loaded.'))
+      .catch(error => {
+        if ((error as Error).name !== 'AbortError' && request === detailRequest.current) {
+          setDetailError('This request could not be loaded.')
+        }
+      })
+    return () => controller.abort()
   }, [selectedId])
 
-  async function changeStatus(status: string) {
-    if (!selectedId) return
-    setMutating(true)
-    setError('')
-    const response = await fetch(`/api/inbox/${selectedId}/status`, {
+  function selectItem(id: string) {
+    setSelectedId(id)
+    setDetail(null)
+    setDetailError('')
+    setRankOpen(false)
+    setAdjustOpen(false)
+    setAssistOpen(false)
+    setMoreOpen(false)
+    setDraftOpen(false)
+    if (isMobile) window.scrollTo({ top: 0 })
+  }
+
+  function selectAdjacent(direction: 1 | -1) {
+    if (!items.length) return
+    const index = Math.max(0, items.findIndex(item => item.id === selectedId))
+    const next = items[Math.min(items.length - 1, Math.max(0, index + direction))]
+    if (next) selectItem(next.id)
+  }
+
+  function showUndo(state: UndoState) {
+    if (undoTimer.current) window.clearTimeout(undoTimer.current)
+    setUndo(state)
+    undoTimer.current = window.setTimeout(() => setUndo(null), 8000)
+  }
+
+  async function setStatus(id: string, nextStatus: string, previousStatus: string) {
+    setStatusPendingId(id)
+    setActionError('')
+    const response = await fetch(`/api/inbox/${id}/status`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status }),
+      body: JSON.stringify({ status: nextStatus }),
     })
     if (!response.ok) {
       const result = await response.json().catch(() => null) as { error?: string } | null
-      setError(result?.error || 'The status could not be changed.')
-      setMutating(false)
-      return
+      setActionError(result?.error || 'The decision could not be saved.')
+      setStatusPendingId(null)
+      return false
     }
-
-    const result = await response.json() as { submission: InboxItem }
-    setItems(current => current.map(item =>
-      item.id === selectedId ? { ...item, status, read_at: result.submission.read_at } : item
-    ))
-    setDetail(current => current
-      ? { ...current, submission: { ...current.submission, status, read_at: result.submission.read_at } }
-      : current
-    )
-    setUnreadCount(current => Math.max(0, current - (detail?.submission.read_at ? 0 : 1)))
-    setMutating(false)
+    const item = items.find(current => current.id === id)
+    const remaining = items.filter(current => current.id !== id)
+    setItems(remaining)
+    setUnreadCount(current => Math.max(0, current - (item?.read_at ? 0 : 1)))
+    const next = remaining[0] || null
+    setSelectedId(isMobile ? null : next?.id || null)
+    setDetail(null)
+    showUndo({
+      id,
+      previousStatus,
+      nextStatus,
+      name: item?.name || 'Request',
+    })
+    setStatusPendingId(null)
+    return true
   }
 
-  async function addNote() {
-    if (!selectedId || !note.trim()) return
-    setMutating(true)
-    const response = await fetch(`/api/inbox/${selectedId}/notes`, {
+  async function undoDecision() {
+    if (!undo) return
+    const restoring = undo
+    setUndo(null)
+    const response = await fetch(`/api/inbox/${restoring.id}/status`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ body: note }),
+      body: JSON.stringify({ status: restoring.previousStatus }),
     })
     if (!response.ok) {
-      setError('The note could not be saved.')
-      setMutating(false)
+      setActionError('Undo failed. Refresh the queue to see the saved state.')
       return
     }
-    const result = await response.json() as { note: SubmissionNote }
-    setDetail(current => current
-      ? { ...current, notes: [...current.notes, result.note] }
-      : current
-    )
-    setItems(current => current.map(item =>
-      item.id === selectedId ? { ...item, note_count: item.note_count + 1 } : item
-    ))
-    setNote('')
-    setMutating(false)
+    await loadInbox()
+    setSelectedId(restoring.id)
   }
 
   async function saveScoreOverride() {
     if (!selectedId) return
+    const id = selectedId
     const total = Number(overrideTotal)
     if (!Number.isFinite(total) || total < 0 || total > 100 || overrideReason.trim().length < 3) {
-      setError('Enter a score from 0 to 100 and explain the override.')
+      setActionError('Enter a value from 0 to 100 and a short reason.')
       return
     }
-    setMutating(true)
-    const response = await fetch(`/api/inbox/${selectedId}/score`, {
+    setScoreSaving(true)
+    const response = await fetch(`/api/inbox/${id}/score`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ total, reason: overrideReason }),
     })
     if (!response.ok) {
-      setError('The score override could not be saved.')
-      setMutating(false)
+      setActionError('The ranking adjustment could not be saved.')
+      setScoreSaving(false)
       return
     }
     const result = await response.json() as {
       score: { overridden_total: number; override_reason: string }
     }
-    setDetail(current => current?.score
-      ? { ...current, score: { ...current.score, ...result.score } }
-      : current
-    )
-    setItems(current => current.map(item =>
-      item.id === selectedId ? { ...item, overridden_total: result.score.overridden_total } : item
-    ))
-    setOverrideTotal('')
-    setOverrideReason('')
-    setMutating(false)
+    if (selectedId === id) {
+      setDetail(current => current?.score
+        ? { ...current, score: { ...current.score, ...result.score } }
+        : current)
+      setItems(current => current.map(item =>
+        item.id === id ? { ...item, overridden_total: result.score.overridden_total } : item))
+      setOverrideTotal('')
+      setOverrideReason('')
+      setAdjustOpen(false)
+    }
+    setScoreSaving(false)
   }
 
-  async function saveEnrichmentFeedback(rating: 'useful' | 'wrong' | 'unsafe') {
-    if (!selectedId) return
-    const response = await fetch(`/api/inbox/${selectedId}/enrichment/feedback`, {
+  async function addNote() {
+    if (!selectedId || !note.trim()) return
+    const id = selectedId
+    const body = note.trim()
+    setNoteSaving(true)
+    const response = await fetch(`/api/inbox/${id}/notes`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ rating }),
+      body: JSON.stringify({ body }),
     })
     if (!response.ok) {
-      setFeedbackMessage('Feedback could not be saved.')
+      setActionError('The note could not be saved. Your text is still here.')
+      setNoteSaving(false)
       return
     }
-    setDetail(current => current
-      ? { ...current, enrichmentFeedback: { rating, comment: null } }
-      : current
-    )
-    setFeedbackMessage('Feedback saved.')
+    const result = await response.json() as { note: SubmissionNote }
+    if (selectedId === id) {
+      setDetail(current => current ? { ...current, notes: [...current.notes, result.note] } : current)
+      setItems(current => current.map(item =>
+        item.id === id ? { ...item, note_count: item.note_count + 1 } : item))
+      setNote('')
+    }
+    setNoteSaving(false)
   }
 
-  async function createDraft() {
+  async function openDraft() {
     if (!selectedId) return
-    setMutating(true)
-    setDraftMessage('')
-    const response = await fetch(`/api/inbox/${selectedId}/draft`, { method: 'POST' })
+    const id = selectedId
+    setDraftOpen(true)
+    if (detail?.draft) return
+    setDraftSaving(true)
+    setDraftState('Preparing…')
+    const response = await fetch(`/api/inbox/${id}/draft`, { method: 'POST' })
     const result = await response.json().catch(() => null) as {
       error?: string
       draft?: NonNullable<DetailResponse['draft']>
     } | null
     if (!response.ok || !result?.draft) {
-      setDraftMessage(result?.error || 'Draft could not be created.')
-      setMutating(false)
+      setDraftState(result?.error || 'Draft could not be prepared.')
+      setDraftSaving(false)
       return
     }
-    setDetail(current => current ? { ...current, draft: result.draft || null } : current)
-    setDraftSubject(result.draft.subject)
-    setDraftBody(result.draft.body)
-    setDraftMessage('Draft created. Nothing has been sent.')
-    setMutating(false)
+    if (selectedId === id) {
+      setDetail(current => current ? { ...current, draft: result.draft || null } : current)
+      setDraftSubject(result.draft.subject)
+      setDraftBody(result.draft.body)
+      setDraftState('Saved')
+    }
+    setDraftSaving(false)
   }
 
-  async function saveDraft(action: 'save' | 'approve') {
+  async function saveDraft() {
     if (!selectedId || !detail?.draft) return
-    setMutating(true)
-    setDraftMessage('')
-    const response = await fetch(`/api/inbox/${selectedId}/draft`, {
+    const id = selectedId
+    setDraftSaving(true)
+    setDraftState('Saving…')
+    const response = await fetch(`/api/inbox/${id}/draft`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ subject: draftSubject, body: draftBody, action }),
+      body: JSON.stringify({ subject: draftSubject, body: draftBody, action: 'save' }),
     })
     const result = await response.json().catch(() => null) as {
       error?: string
       draft?: NonNullable<DetailResponse['draft']>
     } | null
     if (!response.ok || !result?.draft) {
-      setDraftMessage(result?.error || 'Draft could not be saved.')
-      setMutating(false)
+      setDraftState(result?.error || 'Save failed. Your text is still here.')
+      setDraftSaving(false)
       return
     }
-    setDetail(current => current ? { ...current, draft: result.draft || null } : current)
-    setDraftMessage(action === 'approve'
-      ? 'Draft approved. It has not been sent.'
-      : 'Draft saved. It has not been sent.')
-    setMutating(false)
+    if (selectedId === id) {
+      setDetail(current => current ? { ...current, draft: result.draft || null } : current)
+      setDraftState(`Saved ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`)
+    }
+    setDraftSaving(false)
   }
 
-  function copyDraft() {
-    navigator.clipboard.writeText(`Subject: ${draftSubject}\n\n${draftBody}`)
-    setDraftMessage('Draft copied. It has not been sent.')
+  async function copyDraft() {
+    try {
+      await navigator.clipboard.writeText(`Subject: ${draftSubject}\n\n${draftBody}`)
+      setDraftState('Copied. Nothing was sent.')
+    } catch {
+      setDraftState('Copy failed. Select the text and copy it manually.')
+    }
   }
 
   function togglePriority(type: string) {
     setPriorities(current => current.some(priority => priority.type === type)
       ? current.filter(priority => priority.type !== type)
-      : [...current, { id: type, type, details: priorityDetails[type] || '' }]
-    )
+      : [...current, { id: type, type, details: priorityDetails[type] || '' }])
   }
 
   async function savePriorities() {
-    setSavingPriorities(true)
+    setPrioritySaving(true)
     setPriorityMessage('')
     const response = await fetch('/api/priorities', {
       method: 'PUT',
@@ -426,20 +614,47 @@ export default function DashboardPage() {
     } | null
     if (!response.ok || !result?.priorities) {
       setPriorityMessage(result?.error || 'Priorities could not be saved.')
-      setSavingPriorities(false)
+      setPrioritySaving(false)
       return
     }
     setPriorities(result.priorities)
-    setPriorityMessage('Priorities saved.')
-    setSavingPriorities(false)
+    setPriorityMessage('Priorities saved. Existing rankings may need to be refreshed.')
+    setPrioritySaving(false)
   }
 
-  function copyPublicLink() {
-    if (!company) return
-    navigator.clipboard.writeText(`${window.location.origin}/${company.slug}`)
-    setCopyLabel('Copied')
-    window.setTimeout(() => setCopyLabel('Copy public link'), 1800)
-  }
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      const target = event.target as HTMLElement
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable) return
+      if (screen !== 'review') return
+      if (event.key === 'j' || event.key === 'ArrowDown') {
+        event.preventDefault()
+        selectAdjacent(1)
+      } else if (event.key === 'k' || event.key === 'ArrowUp') {
+        event.preventDefault()
+        selectAdjacent(-1)
+      } else if (event.key === '/') {
+        event.preventDefault()
+        setSearchOpen(true)
+        window.setTimeout(() => searchRef.current?.focus())
+      } else if (event.key === '1' && detail?.submission.status === 'new') {
+        setStatus(detail.submission.id, 'reviewing', 'new')
+      } else if (event.key === '3' && detail?.submission.status === 'new') {
+        setStatus(detail.submission.id, 'dismissed', 'new')
+      } else if (event.key.toLowerCase() === 'n') {
+        setMoreOpen(true)
+        window.setTimeout(() => noteRef.current?.focus())
+      } else if (event.key.toLowerCase() === 'd' && detail?.submission.status === 'reviewing') {
+        openDraft()
+      } else if (event.key === 'Escape') {
+        if (draftOpen) setDraftOpen(false)
+        else if (isMobile && selectedId) setSelectedId(null)
+        else if (searchOpen) setSearchOpen(false)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
 
   const initials = company?.name
     .split(' ')
@@ -447,402 +662,530 @@ export default function DashboardPage() {
     .join('')
     .toUpperCase()
     .slice(0, 2) || 'P'
-  const detailPending = !!selectedId && detail?.submission.id !== selectedId
 
   return (
-    <main className="desk-shell">
-      <nav className="desk-nav" aria-label="Founder workspace">
-        <Link href="/" aria-label="Prodizzy home">
-          <Image
-            src="/bgremovedlogo.png"
-            alt="Prodizzy"
-            width={130}
-            height={36}
-            className="logo-img"
-          />
+    <main className={`review-shell${isMobile && selectedId ? ' mobile-detail' : ''}`}>
+      <header className="review-appbar">
+        <Link href="/" className="review-brand" aria-label="Prodizzy home">
+          <Image src="/bgremovedlogo.png" alt="" width={112} height={32} />
         </Link>
-        <div className="desk-nav-tabs" role="tablist" aria-label="Workspace sections">
+        <nav className="review-primary-nav" aria-label="Workspace">
           <button
-            role="tab"
-            aria-selected={view === 'inbox'}
-            className={view === 'inbox' ? 'active' : ''}
-            onClick={() => setView('inbox')}
+            className={screen === 'review' ? 'active' : ''}
+            onClick={() => setScreen('review')}
+            aria-current={screen === 'review' ? 'page' : undefined}
           >
-            Inbox <span>{unreadCount}</span>
+            Review <span>{unreadCount}</span>
           </button>
           <button
-            role="tab"
-            aria-selected={view === 'priorities'}
-            className={view === 'priorities' ? 'active' : ''}
-            onClick={() => setView('priorities')}
+            className={screen === 'priorities' ? 'active' : ''}
+            onClick={() => setScreen('priorities')}
+            aria-current={screen === 'priorities' ? 'page' : undefined}
           >
             Priorities
           </button>
+        </nav>
+        <div className="review-app-actions">
+          {screen === 'review' && (
+            <button
+              className="review-icon-button"
+              onClick={() => {
+                setSearchOpen(current => !current)
+                window.setTimeout(() => searchRef.current?.focus())
+              }}
+              aria-label="Search requests"
+            >
+              <SearchIcon />
+            </button>
+          )}
+          {company && <Link href={`/${company.slug}`} className="review-public-link">Public page</Link>}
+          <Link href="/account" className="review-avatar" aria-label="Account settings">{initials}</Link>
         </div>
-        <div className="desk-nav-actions">
-          {company && <Link className="desk-public-link" href={`/${company.slug}`}>View public page</Link>}
-          <Link className="nav-avatar" href="/account" title="Account">{initials}</Link>
-        </div>
-      </nav>
+      </header>
 
-      {view === 'inbox' ? (
-        <div className="desk-page">
-          <header className="desk-page-header">
-            <div>
-              <p className="desk-kicker">Founder review desk</p>
-              <h1>{company?.name || 'Your inbox'}</h1>
-              <p>Decide what deserves attention. Leave the rest without guilt.</p>
-            </div>
-            <button className="desk-copy" onClick={copyPublicLink}>{copyLabel}</button>
-          </header>
-
-          <div className="desk-filters">
-            <label className="desk-search">
-              <span>Search</span>
-              <input
-                value={search}
-                onChange={event => setSearch(event.target.value)}
-                placeholder="Person, company, or context"
-              />
-            </label>
-            <label>
-              <span>Status</span>
-              <select value={statusFilter} onChange={event => setStatusFilter(event.target.value)}>
-                {STATUS_OPTIONS.map(option => (
-                  <option key={option.value} value={option.value}>{option.label}</option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span>Category</span>
-              <select value={categoryFilter} onChange={event => setCategoryFilter(event.target.value)}>
-                <option value="">All categories</option>
-                {CATEGORY_OPTIONS.map(category => (
-                  <option key={category} value={category}>{category}</option>
-                ))}
-              </select>
-            </label>
-          </div>
-
-          {error && <div className="desk-error" role="alert">{error}</div>}
-
-          <div className="desk-workspace">
-            <section className="desk-queue" aria-label="Inbound queue">
-              <div className="desk-queue-head">
-                <span>{items.length} loaded</span>
-                {loading && <span>Updating…</span>}
+      {screen === 'priorities' ? (
+        <PriorityScreen
+          priorities={priorities}
+          details={priorityDetails}
+          message={priorityMessage}
+          saving={prioritySaving}
+          onToggle={togglePriority}
+          onDetails={setPriorityDetails}
+          onSave={savePriorities}
+        />
+      ) : (
+        <div className="review-workspace">
+          <section className="review-queue" aria-label="Review queue" aria-busy={inboxLoading}>
+            <div className="review-toolbar">
+              <div className="review-lanes" aria-label="Queue state">
+                <button className={lane === 'new' ? 'active' : ''} onClick={() => setLane('new')}>
+                  To decide
+                </button>
+                <button className={lane === 'reviewing' ? 'active' : ''} onClick={() => setLane('reviewing')}>
+                  In progress
+                </button>
               </div>
-              {!loading && items.length === 0 ? (
-                <div className="desk-empty">
-                  <h2>Nothing in this lane.</h2>
-                  <p>Change the filters or share your public page to collect the first submission.</p>
+              <button
+                className={`review-filter-button${category ? ' active' : ''}`}
+                onClick={() => setFilterOpen(current => !current)}
+                aria-expanded={filterOpen}
+              >
+                Filter
+              </button>
+              {filterOpen && (
+                <div className="review-filter-popover">
+                  <label htmlFor="review-category">Category</label>
+                  <select id="review-category" value={category} onChange={event => setCategory(event.target.value)}>
+                    <option value="">All categories</option>
+                    {CATEGORY_OPTIONS.map(option => <option key={option} value={option}>{option}</option>)}
+                  </select>
+                  {category && <button onClick={() => setCategory('')}>Clear filter</button>}
                 </div>
-              ) : (
-                items.map(item => (
+              )}
+            </div>
+
+            {searchOpen && (
+              <div className="review-search">
+                <SearchIcon />
+                <input
+                  ref={searchRef}
+                  value={search}
+                  onChange={event => setSearch(event.target.value)}
+                  placeholder="Search name, company, or request"
+                  aria-label="Search requests"
+                />
+                {(search || searchOpen) && (
+                  <button
+                    onClick={() => {
+                      setSearch('')
+                      setSearchOpen(false)
+                    }}
+                    aria-label="Close search"
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+            )}
+
+            {inboxError && (
+              <div className="review-inline-error" role="alert">
+                <span>{inboxError}</span>
+                <button onClick={() => loadInbox()}>Retry</button>
+              </div>
+            )}
+
+            <div className="review-list">
+              {inboxLoading && items.length === 0 && <QueueSkeleton />}
+              {!inboxLoading && !inboxError && items.length === 0 && (
+                <div className="review-empty">
+                  <h2>{search || category ? 'No requests match' : lane === 'new' ? 'You’re caught up' : 'Nothing in progress'}</h2>
+                  <p>
+                    {search || category
+                      ? 'Clear search or filters to see the full queue.'
+                      : lane === 'new'
+                        ? 'New requests will appear here when they arrive.'
+                        : 'Pursued requests will stay here until they are handled.'}
+                  </p>
+                  {(search || category) && <button onClick={() => { setSearch(''); setCategory('') }}>Clear filters</button>}
+                </div>
+              )}
+              {items.map(item => {
+                const total = item.overridden_total ?? item.score_total
+                return (
                   <button
                     key={item.id}
-                    className={`desk-queue-item${selectedId === item.id ? ' active' : ''}`}
-                    onClick={() => setSelectedId(item.id)}
-                    aria-pressed={selectedId === item.id}
+                    className={`review-row${selectedId === item.id ? ' selected' : ''}`}
+                    onClick={() => selectItem(item.id)}
+                    aria-current={selectedId === item.id ? 'true' : undefined}
                   >
-                    <span className={`desk-unread${item.read_at ? '' : ' active'}`} />
-                    <span className="desk-queue-copy">
-                      <strong>{item.name}</strong>
-                      <span>{item.company}</span>
-                      <small>{item.why}</small>
+                    <span className={`review-unread${item.read_at ? '' : ' active'}`} aria-hidden="true" />
+                    <span className="review-row-main">
+                      <span className="review-row-title">
+                        <strong>{item.name}</strong>
+                        <span>· {item.company}</span>
+                      </span>
+                      <span className="review-row-request">{item.category} · {item.why}</span>
                     </span>
-                    <span className="desk-queue-meta">
-                      <em>{item.overridden_total ?? item.score_total ?? '—'}</em>
-                      <small>{item.category}</small>
-                      <small>{formatWhen(item.created_at)}</small>
+                    <span className="review-row-side">
+                      <time dateTime={item.created_at} title={formatExact(item.created_at)}>{relativeTime(item.created_at)}</time>
+                      {matchTier(total) && <span>{matchTier(total)}</span>}
                       {item.note_count > 0 && <small>{item.note_count} note{item.note_count === 1 ? '' : 's'}</small>}
                     </span>
+                    <span className="sr-only">
+                      {item.read_at ? 'Read' : 'Unread'}, {item.status}
+                    </span>
                   </button>
-                ))
-              )}
+                )
+              })}
               {nextCursor && (
-                <button className="desk-load-more" onClick={() => loadInbox(nextCursor)} disabled={loading}>
-                  {loading ? 'Loading…' : 'Load more'}
+                <button className="review-load-more" onClick={() => loadInbox(nextCursor)} disabled={inboxLoading}>
+                  {inboxLoading ? 'Loading…' : 'Load more'}
                 </button>
               )}
-            </section>
+            </div>
+          </section>
 
-            <aside className="desk-detail" aria-label="Submission detail">
-              {detailPending ? (
-                <div className="desk-detail-placeholder">Loading submission…</div>
-              ) : !detail ? (
-                <div className="desk-detail-placeholder">Choose a submission to review it.</div>
-              ) : (
-                <>
-                  <div className="desk-detail-head">
-                    <div>
-                      <span className="desk-category">{detail.submission.category}</span>
-                      <h2>{detail.submission.name}</h2>
-                      <p>{detail.submission.company}</p>
-                    </div>
-                    <span className={`desk-status status-${detail.submission.status}`}>
-                      {detail.submission.status}
-                    </span>
+          <section className="review-detail" aria-label="Request detail" aria-busy={detailPending}>
+            {isMobile && selectedId && (
+              <button className="review-mobile-back" onClick={() => setSelectedId(null)}>
+                <span aria-hidden="true">←</span> Back to review
+              </button>
+            )}
+            {detailError ? (
+              <div className="review-detail-state" role="alert">
+                <h2>Request unavailable</h2>
+                <p>{detailError}</p>
+                {selectedId && <button onClick={() => loadDetail(selectedId)}>Retry</button>}
+              </div>
+            ) : detailPending ? (
+              <DetailSkeleton />
+            ) : !detail ? (
+              <div className="review-detail-state">
+                <h2>Select a request</h2>
+                <p>Read the original message, then decide whether to pursue it.</p>
+              </div>
+            ) : (
+              <article className="review-dossier">
+                <header className="review-identity">
+                  <div>
+                    <p>{detail.submission.category} · received <time dateTime={detail.submission.created_at}>{relativeTime(detail.submission.created_at)} ago</time></p>
+                    <h1>{detail.submission.name}</h1>
+                    <span>{detail.submission.company}</span>
                   </div>
+                  <span className="review-state">{detail.submission.status === 'new' ? 'New' : detail.submission.status === 'reviewing' ? 'In progress' : detail.submission.status}</span>
+                </header>
 
-                  <div className="desk-action-row">
-                    {detail.submission.status === 'new' && (
-                      <button onClick={() => changeStatus('reviewing')} disabled={mutating}>Start review</button>
+                {(detail.submission.linkedin || detail.submission.website) && (
+                  <div className="review-contact-links">
+                    {detail.submission.linkedin && (
+                      <a href={detail.submission.linkedin.includes('://') ? detail.submission.linkedin : `https://${detail.submission.linkedin}`} target="_blank" rel="noreferrer">
+                        LinkedIn <span aria-hidden="true">↗</span>
+                      </a>
                     )}
-                    {detail.submission.status === 'reviewing' && (
-                      <button onClick={() => changeStatus('actioned')} disabled={mutating}>Mark actioned</button>
-                    )}
-                    {detail.submission.status !== 'dismissed' && detail.submission.status !== 'archived' && (
-                      <button className="secondary" onClick={() => changeStatus('dismissed')} disabled={mutating}>Dismiss</button>
-                    )}
-                    {(detail.submission.status === 'dismissed' || detail.submission.status === 'archived') && (
-                      <button onClick={() => changeStatus('new')} disabled={mutating}>Return to inbox</button>
+                    {detail.submission.website && (
+                      <a href={detail.submission.website.includes('://') ? detail.submission.website : `https://${detail.submission.website}`} target="_blank" rel="noreferrer">
+                        Website <span aria-hidden="true">↗</span>
+                      </a>
                     )}
                   </div>
+                )}
 
+                <section className="review-source" aria-labelledby="request-title">
+                  <div>
+                    <h2 id="request-title">What they want</h2>
+                    <p>{detail.submission.why}</p>
+                  </div>
+                  <div>
+                    <h2>Why they believe it fits</h2>
+                    <p>{detail.submission.relevant}</p>
+                  </div>
+                  <div className="review-priority-context">
+                    <span>Matched priority</span>
+                    <strong>{CATEGORY_PRIORITY[detail.submission.category] || 'Manual review'}</strong>
+                    <p>{detail.score?.reasons[0] || 'No direct priority match was found.'}</p>
+                  </div>
+                </section>
+
+                {actionError && <div className="review-action-error" role="alert">{actionError}</div>}
+
+                <div className="review-disclosures">
                   {detail.score && (
-                    <section className="desk-score">
-                      <div className="desk-score-head">
-                        <div>
-                          <span>Priority score</span>
-                          <strong>{detail.score.overridden_total ?? detail.score.total}</strong>
-                          <small>
-                            / 100 · {(detail.score.overridden_total ?? detail.score.total) >= 70
-                              ? 'high'
-                              : (detail.score.overridden_total ?? detail.score.total) >= 40
-                                ? 'medium'
-                                : 'low'}
-                          </small>
+                    <details open={rankOpen} onToggle={event => setRankOpen(event.currentTarget.open)}>
+                      <summary>
+                        <span>
+                          <strong>{matchTier(detail.score.overridden_total ?? detail.score.total) || 'Low match'}</strong>
+                          <small>{CATEGORY_PRIORITY[detail.submission.category] || 'No mapped priority'} · {detail.score.reasons.length} reasons</small>
+                        </span>
+                        <span>Why ranked here</span>
+                      </summary>
+                      <div className="review-disclosure-body">
+                        <div className="review-score-line">
+                          <span>Rule estimate</span>
+                          <strong>{detail.score.total} / 100</strong>
                         </div>
-                        <small>{detail.score.rubric_version}</small>
+                        {detail.score.overridden_total !== null && (
+                          <div className="review-score-line">
+                            <span>Founder adjustment</span>
+                            <strong>{detail.score.overridden_total} / 100</strong>
+                          </div>
+                        )}
+                        <div className="review-score-components">
+                          {Object.entries(detail.score.components).map(([label, value]) => (
+                            <div key={label}>
+                              <span>{label.replace(/([A-Z])/g, ' $1')}</span>
+                              <strong>{value}</strong>
+                            </div>
+                          ))}
+                        </div>
+                        <ul>{detail.score.reasons.map(reason => <li key={reason}>{reason}</li>)}</ul>
+                        {detail.score.override_reason && <p>Founder note: {detail.score.override_reason}</p>}
+                        <button className="review-text-action" onClick={() => setAdjustOpen(current => !current)}>
+                          {adjustOpen ? 'Cancel adjustment' : 'Adjust ranking'}
+                        </button>
+                        {adjustOpen && (
+                          <div className="review-adjust-form">
+                            <label>
+                              New value
+                              <input type="number" min="0" max="100" value={overrideTotal} onChange={event => setOverrideTotal(event.target.value)} />
+                            </label>
+                            <label>
+                              Reason
+                              <input value={overrideReason} onChange={event => setOverrideReason(event.target.value)} maxLength={500} />
+                            </label>
+                            <button onClick={saveScoreOverride} disabled={scoreSaving}>
+                              {scoreSaving ? 'Saving…' : 'Save adjustment'}
+                            </button>
+                          </div>
+                        )}
                       </div>
-                      <div className="desk-score-components">
-                        {Object.entries(detail.score.components).map(([label, value]) => (
-                          <div key={label}>
-                            <span>{label.replace(/([A-Z])/g, ' $1')}</span>
-                            <strong>{value}</strong>
+                    </details>
+                  )}
+
+                  {detail.enrichment && (
+                    <details open={assistOpen} onToggle={event => setAssistOpen(event.currentTarget.open)}>
+                      <summary>
+                        <span>
+                          <strong>Optional summary</strong>
+                          <small>Generated assistance · does not change rank</small>
+                        </span>
+                        <span>{assistOpen ? 'Hide' : 'Summarize request'}</span>
+                      </summary>
+                      <div className="review-disclosure-body">
+                        <p>{detail.enrichment.summary}</p>
+                        <ul>{detail.enrichment.relevance_reasons.map(reason => <li key={reason}>{reason}</li>)}</ul>
+                        <p className="review-boundary">Check every claim against the original request.</p>
+                      </div>
+                    </details>
+                  )}
+
+                  <details open={moreOpen} onToggle={event => setMoreOpen(event.currentTarget.open)}>
+                    <summary>
+                      <span>
+                        <strong>Notes and history</strong>
+                        <small>{detail.notes.length} note{detail.notes.length === 1 ? '' : 's'} · {detail.events.length} events</small>
+                      </span>
+                      <span>More</span>
+                    </summary>
+                    <div className="review-disclosure-body">
+                      <section className="review-notes" aria-labelledby="notes-title">
+                        <h2 id="notes-title">Private notes</h2>
+                        {detail.notes.map(savedNote => (
+                          <div key={savedNote.id}>
+                            <p>{savedNote.body}</p>
+                            <time dateTime={savedNote.created_at}>{formatExact(savedNote.created_at)}</time>
                           </div>
                         ))}
-                      </div>
-                      <ul>
-                        {detail.score.reasons.map(reason => <li key={reason}>{reason}</li>)}
-                      </ul>
-                      {detail.score.override_reason && (
-                        <p className="desk-override-note">
-                          Founder override: {detail.score.override_reason}
-                        </p>
-                      )}
-                      <div className="desk-override">
-                        <input
-                          type="number"
-                          min="0"
-                          max="100"
-                          value={overrideTotal}
-                          onChange={event => setOverrideTotal(event.target.value)}
-                          placeholder="New score"
-                          aria-label="Override score"
+                        <label htmlFor="review-note">Add a note</label>
+                        <textarea
+                          id="review-note"
+                          ref={noteRef}
+                          value={note}
+                          onChange={event => setNote(event.target.value)}
+                          maxLength={2000}
                         />
-                        <input
-                          value={overrideReason}
-                          onChange={event => setOverrideReason(event.target.value)}
-                          placeholder="Why is the rubric wrong?"
-                          maxLength={500}
-                          aria-label="Override reason"
-                        />
-                        <button onClick={saveScoreOverride} disabled={mutating}>Save override</button>
-                      </div>
-                    </section>
-                  )}
-
-                  <section className="desk-ai">
-                    <div className="desk-ai-label">
-                      <span>AI read</span>
-                      {detail.enrichment && <small>{Math.round(detail.enrichment.confidence * 100)}% confidence</small>}
-                    </div>
-                    {detail.enrichment ? (
-                      <>
-                        <p className="desk-ai-summary">{detail.enrichment.summary}</p>
-                        <div className="desk-ai-columns">
-                          <div>
-                            <strong>Why it may matter</strong>
-                            <ul>{detail.enrichment.relevance_reasons.map(reason => <li key={reason}>{reason}</li>)}</ul>
+                        <button onClick={addNote} disabled={noteSaving || !note.trim()}>
+                          {noteSaving ? 'Saving…' : 'Save note'}
+                        </button>
+                      </section>
+                      <section className="review-history" aria-labelledby="history-title">
+                        <h2 id="history-title">History</h2>
+                        {detail.events.map(event => (
+                          <div key={event.id}>
+                            <span>{eventLabel(event)}</span>
+                            <time dateTime={event.created_at}>{formatExact(event.created_at)}</time>
                           </div>
-                          <div>
-                            <strong>Risk flags</strong>
-                            {detail.enrichment.risk_flags.length
-                              ? <ul>{detail.enrichment.risk_flags.map(flag => <li key={flag}>{flag}</li>)}</ul>
-                              : <p>No risk flags returned.</p>}
-                          </div>
-                        </div>
-                        <p className="desk-ai-action">Suggested next step: {detail.enrichment.suggested_action}</p>
-                        <div className="desk-ai-feedback">
-                          <span>Was this read useful?</span>
-                          {(['useful', 'wrong', 'unsafe'] as const).map(rating => (
-                            <button
-                              key={rating}
-                              className={detail.enrichmentFeedback?.rating === rating ? 'active' : ''}
-                              onClick={() => saveEnrichmentFeedback(rating)}
-                            >
-                              {rating}
-                            </button>
-                          ))}
-                          {feedbackMessage && <small>{feedbackMessage}</small>}
-                        </div>
-                      </>
-                    ) : (
-                      <p className="desk-ai-off">
-                        {detail.enrichmentJob?.status === 'skipped'
-                          ? 'AI enrichment is not configured. The deterministic score remains active.'
-                          : detail.enrichmentJob?.status === 'failed'
-                            ? 'AI enrichment failed. The deterministic score remains active.'
-                            : detail.enrichmentJob
-                              ? 'AI enrichment is queued.'
-                              : 'AI enrichment has not been requested for this submission.'}
-                      </p>
-                    )}
-                  </section>
-
-                  <section className="desk-draft">
-                    <div className="desk-draft-head">
-                      <div>
-                        <span>Reply draft</span>
-                        <h3>{detail.draft ? 'Edit before you use it' : 'Prepare a response'}</h3>
-                      </div>
-                      {detail.draft && <em>{detail.draft.status}</em>}
+                        ))}
+                      </section>
                     </div>
-                    {!detail.draft ? (
-                      <>
-                        <p>Prodizzy can prepare a starting point. Creating a draft never sends email.</p>
-                        <button onClick={createDraft} disabled={mutating}>Create draft</button>
-                      </>
-                    ) : (
-                      <>
-                        <label>
-                          Subject
-                          <input
-                            value={draftSubject}
-                            onChange={event => setDraftSubject(event.target.value)}
-                            maxLength={200}
-                          />
-                        </label>
-                        <label>
-                          Message
-                          <textarea
-                            value={draftBody}
-                            onChange={event => setDraftBody(event.target.value)}
-                            maxLength={5000}
-                          />
-                        </label>
-                        <div className="desk-draft-actions">
-                          <button onClick={() => saveDraft('save')} disabled={mutating}>Save draft</button>
-                          <button onClick={() => saveDraft('approve')} disabled={mutating}>Approve draft</button>
-                          <button className="secondary" onClick={copyDraft}>Copy</button>
-                        </div>
-                      </>
-                    )}
-                    {draftMessage && <p className="desk-draft-message" role="status">{draftMessage}</p>}
-                  </section>
-
-                  <section className="desk-context">
-                    <div>
-                      <span>Why they are reaching out</span>
-                      <p>{detail.submission.why}</p>
-                    </div>
-                    <div>
-                      <span>Why they think they are relevant</span>
-                      <p>{detail.submission.relevant}</p>
-                    </div>
-                  </section>
-
-                  {(detail.submission.linkedin || detail.submission.website) && (
-                    <div className="desk-links">
-                      {detail.submission.linkedin && (
-                        <a href={detail.submission.linkedin.includes('://') ? detail.submission.linkedin : `https://${detail.submission.linkedin}`} target="_blank" rel="noreferrer">LinkedIn</a>
-                      )}
-                      {detail.submission.website && (
-                        <a href={detail.submission.website.includes('://') ? detail.submission.website : `https://${detail.submission.website}`} target="_blank" rel="noreferrer">Website</a>
-                      )}
-                    </div>
-                  )}
-
-                  <section className="desk-notes">
-                    <h3>Private notes</h3>
-                    {detail.notes.length === 0 && <p className="desk-muted">No notes yet.</p>}
-                    {detail.notes.map(savedNote => (
-                      <div className="desk-note" key={savedNote.id}>
-                        <p>{savedNote.body}</p>
-                        <span>{formatWhen(savedNote.created_at)}</span>
-                      </div>
-                    ))}
-                    <textarea
-                      value={note}
-                      onChange={event => setNote(event.target.value)}
-                      placeholder="Add context for your future self"
-                      maxLength={2000}
-                    />
-                    <button onClick={addNote} disabled={mutating || !note.trim()}>Save note</button>
-                  </section>
-
-                  <section className="desk-history">
-                    <h3>History</h3>
-                    {detail.events.map(event => (
-                      <div key={event.id}>
-                        <span />
-                        <p>{eventLabel(event)}<small>{formatWhen(event.created_at)}</small></p>
-                      </div>
-                    ))}
-                  </section>
-                </>
-              )}
-            </aside>
-          </div>
-        </div>
-      ) : (
-        <div className="desk-settings">
-          <header>
-            <p className="desk-kicker">Ranking inputs</p>
-            <h1>What matters now?</h1>
-            <p>Prodizzy will use these priorities to explain why an opportunity belongs near the top.</p>
-          </header>
-          <div className="desk-priority-list">
-            {PRIORITY_OPTIONS.map(option => {
-              const active = priorities.some(priority => priority.type === option.type)
-              return (
-                <div className={`desk-priority${active ? ' active' : ''}`} key={option.type}>
-                  <button
-                    className="desk-priority-toggle"
-                    onClick={() => togglePriority(option.type)}
-                    aria-pressed={active}
-                  >
-                    <span className="desk-priority-check">{active ? '✓' : ''}</span>
-                    <span>
-                      <strong>{option.label}</strong>
-                      <small>{option.description}</small>
-                    </span>
-                  </button>
-                  {active && (
-                    <input
-                      value={priorityDetails[option.type] || ''}
-                      onChange={event => setPriorityDetails(current => ({
-                        ...current,
-                        [option.type]: event.target.value,
-                      }))}
-                      placeholder={`What specifically matters about ${option.label.toLowerCase()}?`}
-                      maxLength={500}
-                    />
-                  )}
+                  </details>
                 </div>
-              )
-            })}
-          </div>
-          <div className="desk-settings-footer">
-            <button className="btn-red" onClick={savePriorities} disabled={savingPriorities || priorities.length === 0}>
-              {savingPriorities ? 'Saving…' : 'Save priorities'}
-            </button>
-            {priorityMessage && <span role="status">{priorityMessage}</span>}
-          </div>
+
+                {detail.submission.status === 'reviewing' && (
+                  <button className="review-prepare-reply" onClick={openDraft}>
+                    Prepare reply
+                  </button>
+                )}
+
+                <footer className="review-decision-bar">
+                  {detail.submission.status === 'new' ? (
+                    <>
+                      <button
+                        className="review-pass"
+                        onClick={() => setStatus(detail.submission.id, 'dismissed', 'new')}
+                        disabled={statusPendingId === detail.submission.id}
+                      >
+                        Pass <kbd>3</kbd>
+                      </button>
+                      <button
+                        className="review-pursue"
+                        onClick={() => setStatus(detail.submission.id, 'reviewing', 'new')}
+                        disabled={statusPendingId === detail.submission.id}
+                      >
+                        Pursue <kbd>1</kbd>
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        className="review-pass"
+                        onClick={() => setStatus(detail.submission.id, 'new', 'reviewing')}
+                        disabled={statusPendingId === detail.submission.id}
+                      >
+                        Return to review
+                      </button>
+                      <button
+                        className="review-pursue"
+                        onClick={() => setStatus(detail.submission.id, 'actioned', 'reviewing')}
+                        disabled={statusPendingId === detail.submission.id}
+                      >
+                        Mark handled
+                      </button>
+                    </>
+                  )}
+                </footer>
+              </article>
+            )}
+          </section>
+        </div>
+      )}
+
+      {draftOpen && detail && (
+        <div className="review-sheet-backdrop" onMouseDown={event => {
+          if (event.currentTarget === event.target) setDraftOpen(false)
+        }}>
+          <aside className="review-draft-sheet" aria-label="Reply draft">
+            <header>
+              <div>
+                <span>Reply to {detail.submission.name}</span>
+                <h2>Prepare reply</h2>
+              </div>
+              <button onClick={() => setDraftOpen(false)} aria-label="Close reply draft">×</button>
+            </header>
+            <p className="review-draft-boundary">
+              {detail.draft?.source === 'ai' ? 'Assisted draft' : 'Template draft'} · Copying does not send.
+            </p>
+            {detail.draft ? (
+              <>
+                <label>
+                  Subject
+                  <input value={draftSubject} onChange={event => { setDraftSubject(event.target.value); setDraftState('Unsaved') }} maxLength={200} />
+                </label>
+                <label>
+                  Message
+                  <textarea value={draftBody} onChange={event => { setDraftBody(event.target.value); setDraftState('Unsaved') }} maxLength={5000} />
+                </label>
+                <div className="review-draft-footer">
+                  <span role="status">{draftState}</span>
+                  <div>
+                    <button onClick={saveDraft} disabled={draftSaving}>Save</button>
+                    <button className="primary" onClick={copyDraft}>Copy reply</button>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div className="review-sheet-loading">{draftState || 'Preparing draft…'}</div>
+            )}
+          </aside>
+        </div>
+      )}
+
+      {undo && (
+        <div className="review-undo" role="status">
+          <span>{undo.name} moved out of this queue.</span>
+          <button onClick={undoDecision}>Undo</button>
         </div>
       )}
     </main>
+  )
+}
+
+function PriorityScreen({
+  priorities,
+  details,
+  message,
+  saving,
+  onToggle,
+  onDetails,
+  onSave,
+}: {
+  priorities: Priority[]
+  details: Record<string, string>
+  message: string
+  saving: boolean
+  onToggle: (type: string) => void
+  onDetails: React.Dispatch<React.SetStateAction<Record<string, string>>>
+  onSave: () => void
+}) {
+  return (
+    <section className="review-priorities">
+      <header>
+        <p>Ranking inputs</p>
+        <h1>What matters now?</h1>
+        <span>Choose the priorities that should shape the review queue.</span>
+      </header>
+      <div>
+        {PRIORITY_OPTIONS.map(option => {
+          const active = priorities.some(priority => priority.type === option.type)
+          return (
+            <article key={option.type} className={active ? 'active' : ''}>
+              <button onClick={() => onToggle(option.type)} aria-pressed={active}>
+                <span aria-hidden="true">{active ? '✓' : ''}</span>
+                <span>
+                  <strong>{option.label}</strong>
+                  <small>{option.description}</small>
+                </span>
+              </button>
+              {active && (
+                <label>
+                  What specifically matters?
+                  <input
+                    value={details[option.type] || ''}
+                    onChange={event => onDetails(current => ({
+                      ...current,
+                      [option.type]: event.target.value,
+                    }))}
+                    maxLength={500}
+                  />
+                </label>
+              )}
+            </article>
+          )
+        })}
+      </div>
+      <footer>
+        <button onClick={onSave} disabled={saving || priorities.length === 0}>
+          {saving ? 'Saving…' : 'Save priorities'}
+        </button>
+        {message && <span role="status">{message}</span>}
+      </footer>
+    </section>
+  )
+}
+
+function SearchIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 15 15" fill="none" aria-hidden="true">
+      <circle cx="6.5" cy="6.5" r="4.5" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M10 10L13.2 13.2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function QueueSkeleton() {
+  return (
+    <div className="review-skeleton-list" aria-label="Loading requests">
+      {Array.from({ length: 8 }).map((_, index) => (
+        <div key={index}><span /><span /><span /></div>
+      ))}
+    </div>
+  )
+}
+
+function DetailSkeleton() {
+  return (
+    <div className="review-detail-skeleton" aria-label="Loading request">
+      <span /><span /><span /><span /><span />
+    </div>
   )
 }
